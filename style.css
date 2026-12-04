@@ -324,3 +324,8 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
 #arena.bossy::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 72% 92%,rgba(255,50,70,.38),transparent 62%);animation:bossg 2.2s ease-in-out infinite}
 @keyframes bossg{0%,100%{opacity:.45}50%{opacity:1}}
 @media (max-width:620px) and (min-height:760px){#arena{height:40%}}
+
+.rev{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+.rev>b{font-size:.8em;color:var(--sub);width:100%}
+.rvi{display:inline-flex;flex-direction:column;align-items:center;border:2px solid rgba(0,0,0,.12);background:#fff;color:#2b1d0e;border-radius:14px;padding:6px 14px;font-weight:900;font-size:1.05em;min-height:44px;cursor:pointer}
+.rvi small{font-weight:700;font-size:.72em;color:#6b5a45}

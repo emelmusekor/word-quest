@@ -147,7 +147,7 @@
       run.redo[L] = (run.redo[L] || 0) + 1; run.hearts = maxH; run.gold += Math.floor(res.gold / 2);
       W.persist();
       logs.push('L' + (L + 1) + ' lose'); G.loses = (G.loses || 0) + 1;
-      var h = '<div class="rtop lose"><div class="rhero">' + Art.hero(g, { hat: save.camp[g].hat, color: save.camp[g].col }) + '</div><h2>앗, 힘이 다했어요!</h2></div><div class="rsub">바로 다시 도전해요' + (run.redo[L] >= 2 ? ' · 이번엔 도움이 켜져요' : '') + '</div><div class="srow"><button class="pill" id="rMap">지도로</button><button class="big" id="rGo" data-auto="1">다시 도전!</button></div>';
+      var h = '<div class="rtop lose"><div class="rhero">' + Art.hero(g, { hat: save.camp[g].hat, color: save.camp[g].col }) + '</div><h2>앗, 힘이 다했어요!</h2></div><div class="rsub">바로 다시 도전해요' + (run.redo[L] >= 2 ? ' · 이번엔 도움이 켜져요' : '') + '</div>' + reviewHtml(res) + '<div class="srow"><button class="pill" id="rMap">지도로</button><button class="big" id="rGo" data-auto="1">다시 도전!</button></div>';
       showResult(h);
       $('#rGo').onclick = function () { W.SFX.tap(); $('#result').classList.remove('show'); startNode(L, opt); };
       $('#rMap').onclick = function () { W.SFX.tap(); show('map'); renderMap(); };
@@ -181,6 +181,7 @@
       if (res.best >= 4) chips += '<span class="rc">🔥 ' + res.best + '연속</span>';
     }
     h2 += '<div class="rchips">' + chips + '</div>';
+    h2 += reviewHtml(res);
     var last = L + 1 >= M.length;
     if (retryable) h2 += '<div class="srow"><button class="pill" id="rNext">넘어가기</button><button class="big" id="rGo" data-auto="1">다시 열기</button></div>';
     else h2 += '<div class="srow"><button class="big" id="rNext" data-auto="1">' + (last ? '모험 끝!' : '다음 칸으로') + '</button></div>';
@@ -196,6 +197,10 @@
     };
     $('#rNext').onclick = function () { W.SFX.tap(); if (retryable) { try { CL.round({ grade: g, unit: u, round: L + 1, stars: 0, done: W.doneCount(g, u), starSum: W.starSum(g, u), learned: W.mastCount(g, u), total: W.unitTotal(g, u), redo: run.redo[L] || 0 }); } catch (e) {} } adv(); };
     if (retryable) $('#rGo').onclick = function () { W.SFX.tap(); run.redo[L] = (run.redo[L] || 0) + 1; $('#result').classList.remove('show'); startNode(L, opt); };
+  }
+  function reviewHtml(res) {
+    if (!res.review || !res.review.length) return '';
+    return '<div class="rev"><b>다시 볼 말</b>' + res.review.map(function (r) { return '<button class="rvi" data-say="' + esc(r.en).replace(/"/g, '&quot;') + '"><span>' + esc(r.en) + '</span><small>' + esc(r.ko) + '</small></button>'; }).join('') + '</div>';
   }
   function showResult(html) { $('#resCard').innerHTML = html; $('#result').classList.add('show'); }
 

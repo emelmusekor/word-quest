@@ -322,7 +322,7 @@
   function markKeys(ok) {
     var q = B.q; if (!q.keys) return;
     q.keys.forEach(function (k) {
-      if (ok) { if ((!B.missed[k] || q.retry) && W.addMast(B.g, B.u, k)) B.newMast++; if (q.retry) B.retryFixed = (B.retryFixed || 0) + 1; }
+      if (ok) { if (q.retry && q.item && B.mlist) delete B.mlist[q.item.en || q.item.q]; if ((!B.missed[k] || q.retry) && W.addMast(B.g, B.u, k)) B.newMast++; if (q.retry) B.retryFixed = (B.retryFixed || 0) + 1; }
       else B.missed[k] = 1;
     });
   }
@@ -362,6 +362,7 @@
   function wrong(why) {
     var q = B.q, mode = B.mode;
     markKeys(false); B.wrong++; B.combo = 0;
+    if (q.item && q.keys && q.keys.length) { var mi = q.item, men = mi.en || mi.q; if (men && mi.ko) { B.mlist = B.mlist || {}; B.mlist[men] = { en: men, ko: mi.ko }; } }
     if (q.item && !q.retry && q.keys && q.keys.length && B.retry.length < 4) B.retry.push({ kind: q.kind0, item: q.item });
     else if (q.item && q.retry && B.retry.length < 4 && q.rn < 2) B.retry.push({ kind: q.kind0, item: q.item, n: q.rn });
     if (q.fmt === 'choice') { var r = W.$$('#qbody .opt')[q.ans]; if (r) r.classList.add('right'); }
@@ -541,7 +542,7 @@
   function finish(res) {
     var b = B;
     res.mode = b.mode; res.gold = b.gold; res.gems = b.gems; res.newMast = b.newMast; res.lost = b.lost; res.redo = b.redo; res.hearts = b.hearts; res.served = b.served;
-    res.best = b.bestCombo; res.right = b.right; res.wrong = b.wrong; res.def = b.def; res.wave = b.wave; res.retryFixed = b.retryFixed || 0; res.leftover = b.retry;
+    res.best = b.bestCombo; res.right = b.right; res.wrong = b.wrong; res.def = b.def; res.wave = b.wave; res.retryFixed = b.retryFixed || 0; res.leftover = b.retry; res.review = Object.keys(b.mlist || {}).slice(-3).map(function (k) { return b.mlist[k]; });
     res.ename = b.ename; res.egrade = b.g; res.layer = b.layer;
     try { speechSynthesis.cancel(); } catch (e) {}
     W.clearLater();
