@@ -406,7 +406,11 @@
     x = bx; y = by;
     flLive.push({ t: now, x: x, y: y, w: ww });
     var d = document.createElement('div'); d.className = 'fl ' + (cls || ''); d.textContent = text; d.style.left = x + '%'; d.style.top = y + '%';
-    $('#fxLayer').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
+    var FL = $('#fxLayer'); FL.appendChild(d);
+    // 실제 글자 폭을 재서(가장 커지는 순간 1.15배) 화면 좌우 밖으로 나가지 않게 한다
+    var lw = FL.clientWidth, half = d.offsetWidth * 1.15 / 2 + 6;
+    if (lw > 0) { var px = x / 100 * lw; px = half * 2 >= lw ? lw / 2 : Math.max(half, Math.min(lw - half, px)); d.style.left = Math.round(px) + 'px'; }
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
   }
   function banner(t) { var b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   // 맞는 자리에서 튀는 조각들(별·불꽃)과 쓰러질 때 연출
