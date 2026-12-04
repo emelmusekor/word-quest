@@ -215,7 +215,7 @@
     B.tmax = B.t = timeFor(q);
     B.state = 'ask'; B.thinkT = 0;
     showQ();
-    if (B.strike) { $('#enemy').classList.add('charge'); fl('강타 준비!', 'bad', 62, 14); W.SFX.no(); }
+    if (B.strike) { $('#enemy').classList.add('charge'); fl('강타 준비!', 'bad', 62, 19); W.SFX.no(); }
     setHud();
   }
 
@@ -334,19 +334,19 @@
       else if (B.tr === 'armor' && q.fmt === 'choice' && !B.golden && !q.speed) { if (tf > .55) { dmg *= 1.25; tag = '관통!'; W.SFX.crit(); } else { dmg *= .65; tag = '딱딱해요'; W.SFX.hit(); } }
       else if (tf > .6) { dmg *= 1.1; tag = '빨라요!'; W.SFX.hit(); } else W.SFX.hit();
       var skill = false;
-      if (B.charge < 4) { B.charge++; if (B.charge === 4) { W.later(.5, function () { if (B) { fl('기술 준비!', 'skill', 50, 14); W.SFX.heal(); } }); } skillUI(); }
+      if (B.charge < 4) { B.charge++; if (B.charge === 4) { W.later(.5, function () { if (B) { fl('기술 준비!', 'skill', 50, 19); W.SFX.heal(); } }); } skillUI(); }
       if (B.help) dmg *= 1.15;
       dmg = Math.round(dmg);
       B.hp = Math.max(0, B.hp - dmg);
       var coinGain = mode === 'bonus' ? 2 + Math.min(B.combo, 6) : 1; B.gold += coinGain; if (mode === 'bonus') W.SFX.coin();
       attackFx(dmg, skill, tag, q);
       if (abil() === 'heal' && B.since % 5 === 0 && B.hearts < B.maxH) { B.hearts++; fl('♥ +1', 'heal', 22, 55); W.SFX.heal(); }
-      if (q.retry) fl('다시 맞혔어요!', 'praise', 62, 40);
+      if (q.retry) fl('다시 맞혔어요!', 'praise', 62, 27);
     } else if (mode === 'serve') {
-      var gg = B.golden ? 8 : (3 + (tf > .5 ? 2 : 0)); B.gold += gg; B.served++; fl('+' + gg, 'gold', 60, 40); W.SFX.coin();
-    } else if (mode === 'rest') { B.gems++; fl('+1 보석', 'gold', 60, 40); W.SFX.coin(); }
-    else if (mode === 'riddle') { B.success++; B.gold += 8; fl('+8', 'gold', 60, 40); W.SFX.coin(); }
-    else if (mode === 'treasure') { fl('열렸다!', 'praise', 60, 40); }
+      var gg = B.golden ? 8 : (3 + (tf > .5 ? 2 : 0)); B.gold += gg; B.served++; fl('+' + gg, 'gold', 60, 27); W.SFX.coin();
+    } else if (mode === 'rest') { B.gems++; fl('+1 보석', 'gold', 60, 27); W.SFX.coin(); }
+    else if (mode === 'riddle') { B.success++; B.gold += 8; fl('+8', 'gold', 60, 27); W.SFX.coin(); }
+    else if (mode === 'treasure') { fl('열렸다!', 'praise', 60, 27); }
     setHud();
     var ko = B.hp <= 0 && mode !== 'endless' && mode !== 'bonus' ? (AUTO_FAST() ? 0 : .5) : 0;
     W.later((mode === 'treasure' ? .6 : (q.fmt === 'tiles' ? .8 : .85)) + ko, nextQ);
@@ -361,10 +361,10 @@
     if (q.fmt === 'tiles' && why === 'time') W.$$('#qbody .slot').forEach(function (s, k) { s.textContent = q.sol[k]; s.classList.add('rev'); });
     if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus' || mode === 'endless') {
       var n = (B.golden || B.strike) ? 2 : 1;
-      if (B.tr === 'leech' && B.hp > 0 && B.mode !== 'bonus') { var lh = Math.round(B.max * .12); B.hp = Math.min(B.max, B.hp + lh); fl('+' + lh + ' 회복', 'bad', 68, 28); }
+      if (B.tr === 'leech' && B.hp > 0 && B.mode !== 'bonus') { var lh = Math.round(B.max * .12); B.hp = Math.min(B.max, B.hp + lh); fl('+' + lh + ' 회복', 'bad', 68, 30); }
       W.later(.4, function () { enemyAttack(n); });
       W.later(q.fmt === 'tiles' ? 1.7 : 1.35, nextQ);
-    } else if (mode === 'serve') { B.left++; fl('손님이 갔어요', 'bad', 60, 40); W.later(1.2, nextQ); }
+    } else if (mode === 'serve') { B.left++; fl('손님이 갔어요', 'bad', 60, 27); W.later(1.2, nextQ); }
     else if (mode === 'rest') { W.later(1.2, nextQ); }
     else if (mode === 'riddle') { W.later(1.4, nextQ); }
     else if (mode === 'treasure') { B.fail = true; W.later(.9, function () { B.over = true; finish({ win: true, stars: 0 }); }); }
@@ -392,7 +392,12 @@
   }
 
   // ------------------------------------------------------------ 효과
+  var flLive = [];
   function fl(text, cls, x, y) {
+    // 같은 자리에 떠 있는 글자가 있으면 그 위로 쌓아 겹쳐 읽기 어렵지 않게
+    var now = Date.now(); flLive = flLive.filter(function (o) { return now - o.t < 1200; });
+    for (var gi = 0; gi < 4; gi++) { var hit = flLive.filter(function (o) { return Math.abs(o.y - y) < 12 && Math.abs(o.x - x) < 34; })[0]; if (!hit) break; y = Math.max(10, hit.y - 11); }
+    flLive.push({ t: now, x: x, y: y });
     var d = document.createElement('div'); d.className = 'fl ' + (cls || ''); d.textContent = text; d.style.left = x + '%'; d.style.top = y + '%';
     $('#fxLayer').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
   }
@@ -412,7 +417,7 @@
     var big = B.def.t === 'boss' || B.def.t === 'mid';
     $('#enemy').classList.add('ko'); burst(big ? 30 : 20, 1); shake(); W.SFX.boom && W.SFX.boom();
     var h = $('#heroBox'); h.classList.add('cheer'); setTimeout(function () { h.classList.remove('cheer'); }, 900);
-    if (B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss') fl(big ? '대승리!' : '쓰러뜨렸다!', 'crit', 50, 14);
+    if (B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss') fl(big ? '대승리!' : '쓰러뜨렸다!', 'crit', 50, 19);
     if (B.mode === 'endless') setTimeout(function () { if (B) B.koDone = 0; }, 900);
   }
   function shake() { var a = $('#arena'); a.classList.add('quake'); setTimeout(function () { a.classList.remove('quake'); }, 500); }
@@ -422,10 +427,10 @@
     var s = document.createElement('div'); s.className = 'shot' + (skill ? ' huge' : cb ? ' big' : ''); s.innerHTML = Art.ui('star');
     $('#fxLayer').appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 700);
     var e = $('#enemy'); setTimeout(function () { e.classList.add('hit'); setTimeout(function () { e.classList.remove('hit'); }, 350); }, 250);
-    fl('-' + dmg, skill || dmg >= 20 ? 'crit' : 'dmg', 68, 28);
+    fl('-' + dmg, skill || dmg >= 20 ? 'crit' : 'dmg', 68, 22);
     setTimeout(function () { if (!B) return; burst(skill ? 14 : 6 + Math.min(B.combo, 6) * 2, skill ? 1 : 0); if (skill || B.combo >= 5) shake(); if (B.hp <= 0) koFx(); }, 300);
     var nm = tag || '';
-    if (nm && B.hp > 0) fl(nm, skill ? 'skill' : 'praise', 50, 12);
+    if (nm && B.hp > 0) fl(nm, skill ? 'skill' : 'praise', 50, 19);
     if (B.combo >= 2) { var cc = $('#combo'); cc.textContent = B.combo + '연속!'; cc.classList.remove('pop'); void cc.offsetWidth; cc.classList.add('pop'); }
   }
 
@@ -470,7 +475,7 @@
       B.hp = Math.max(0, B.hp - dmg); W.SFX.crit(); attackFx(dmg, true, '불꽃!', B.q || {});
       if (B.hp <= 0 && B.state === 'ask') { B.state = 'fx'; W.later(AUTO_FAST() || B.mode === 'endless' || B.mode === 'bonus' ? .8 : 1.3, nextQ); }
     } else if (kind === 'heal') {
-      B.hearts = Math.min(B.maxH, B.hearts + 2); fl('♥ +2', 'heal', 22, 55); fl('회복!', 'skill', 50, 12); W.SFX.heal();
+      B.hearts = Math.min(B.maxH, B.hearts + 2); fl('♥ +2', 'heal', 22, 55); fl('회복!', 'skill', 50, 19); W.SFX.heal();
     } else {
       B.shield = 2; fl('얼음 방패!', 'praise', 25, 45); W.SFX.heal();
     }
