@@ -95,7 +95,7 @@
     $('#nodeTag').textContent = B.mode === 'endless' ? '끝없는 도전 · ' + (B.wave + 1) : W.nodeLabel(g, B.def);
     $('#battle').className = 'screen show ' + W.WORLD[g].cls;
     $('#fxLayer').innerHTML = '';
-    $('#enemy').classList.remove('charge'); skillUI();
+    $('#enemy').classList.remove('charge', 'ko'); skillUI();
   }
   function goldMon(g) { return g === 4 ? { n: '황금 토끼', c: '#ffe27a', c2: '#c9961a', b: 'round', e: 2, m: 'grin', f: ['longears', 'belly', 'crown'] } : { n: '황금 별똥별', c: '#ffe27a', c2: '#c9961a', b: 'blob', e: 2, m: 'grin', f: ['spikes', 'crown'] }; }
 
@@ -187,7 +187,7 @@
     if (!B || B.over) return;
     var fighting = B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss' || B.mode === 'bonus' || B.mode === 'endless';
     if (fighting && B.hp <= 0) {
-      if (B.mode === 'endless') { B.wave++; B.hp = B.max = 8 * 16 * (1 + B.wave * .05); B.hearts = Math.min(B.maxH, B.hearts + 1); var ms = Art.MON[B.g]; B.espec = ms[Math.floor(Math.random() * ms.length)]; $('#enemy').innerHTML = Art.mon(B.espec); $('#eName').textContent = B.espec.n; $('#nodeTag').textContent = '끝없는 도전 · ' + (B.wave + 1); banner((B.wave + 1) + '번째 몬스터!'); setHud(); }
+      if (B.mode === 'endless') { B.wave++; B.hp = B.max = 8 * 16 * (1 + B.wave * .05); B.hearts = Math.min(B.maxH, B.hearts + 1); var ms = Art.MON[B.g]; B.espec = ms[Math.floor(Math.random() * ms.length)]; $('#enemy').classList.remove('ko'); $('#enemy').innerHTML = Art.mon(B.espec); $('#eName').textContent = B.espec.n; $('#nodeTag').textContent = '끝없는 도전 · ' + (B.wave + 1); banner((B.wave + 1) + '번째 몬스터!'); setHud(); }
       else return win();
     }
     if (!fighting && B.qi >= B.N) return win();
@@ -313,7 +313,7 @@
     var q = B.q, g = B.g;
     markKeys(true); B.right++; B.combo++; if (B.combo > B.bestCombo) B.bestCombo = B.combo;
     B.since++;
-    W.SFX.ok();
+    W.SFX.ok(B.combo - 1);
     var tf = Math.max(0, Math.min(1, B.t / B.tmax));
     var mode = B.mode;
     if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus' || mode === 'endless') {
@@ -339,7 +339,8 @@
     else if (mode === 'riddle') { B.success++; B.gold += 8; fl('+8', 'gold', 60, 40); W.SFX.coin(); }
     else if (mode === 'treasure') { fl('열렸다!', 'praise', 60, 40); }
     setHud();
-    W.later(mode === 'treasure' ? .6 : (q.fmt === 'tiles' ? .8 : .85), nextQ);
+    var ko = B.hp <= 0 && mode !== 'endless' && mode !== 'bonus' ? (AUTO_FAST() ? 0 : .5) : 0;
+    W.later((mode === 'treasure' ? .6 : (q.fmt === 'tiles' ? .8 : .85)) + ko, nextQ);
   }
   function wrong(why) {
     var q = B.q, mode = B.mode;
@@ -387,15 +388,35 @@
     $('#fxLayer').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
   }
   function banner(t) { var b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  // 맞는 자리에서 튀는 조각들(별·불꽃)과 쓰러질 때 연출
+  function burst(n, hot) {
+    var L = $('#fxLayer'), cols = hot ? ['#ff8a3a', '#ffd84a', '#ff5a2a'] : ['#ffe14d', '#fff', '#9af0ff'];
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i'); p.className = 'pt'; var a = Math.random() * 6.283, r = 40 + Math.random() * 70;
+      p.style.left = '65%'; p.style.top = '56%'; p.style.background = cols[i % cols.length];
+      p.style.setProperty('--dx', Math.round(Math.cos(a) * r) + 'px'); p.style.setProperty('--dy', Math.round(Math.sin(a) * r - 20) + 'px');
+      L.appendChild(p); (function (x) { setTimeout(function () { if (x.parentNode) x.parentNode.removeChild(x); }, 800); })(p);
+    }
+  }
+  function koFx() {
+    if (!B || B.koDone || B.mode === 'serve') return; B.koDone = 1;
+    var big = B.def.t === 'boss' || B.def.t === 'mid';
+    $('#enemy').classList.add('ko'); burst(big ? 30 : 20, 1); shake(); W.SFX.boom && W.SFX.boom();
+    var h = $('#heroBox'); h.classList.add('cheer'); setTimeout(function () { h.classList.remove('cheer'); }, 900);
+    if (B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss') fl(big ? '대승리!' : '쓰러뜨렸다!', 'crit', 50, 14);
+    if (B.mode === 'endless') setTimeout(function () { if (B) B.koDone = 0; }, 900);
+  }
   function shake() { var a = $('#arena'); a.classList.add('quake'); setTimeout(function () { a.classList.remove('quake'); }, 500); }
   function attackFx(dmg, skill, tag, q) {
     var h = $('#heroBox'); h.classList.add('atk'); setTimeout(function () { h.classList.remove('atk'); }, 420);
-    var s = document.createElement('div'); s.className = 'shot' + (skill ? ' huge' : ''); s.innerHTML = Art.ui('star');
+    var cb = B.combo >= 3 && !skill;
+    var s = document.createElement('div'); s.className = 'shot' + (skill ? ' huge' : cb ? ' big' : ''); s.innerHTML = Art.ui('star');
     $('#fxLayer').appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 700);
     var e = $('#enemy'); setTimeout(function () { e.classList.add('hit'); setTimeout(function () { e.classList.remove('hit'); }, 350); }, 250);
-    fl('-' + dmg, skill ? 'crit' : 'dmg', 68, 28);
+    fl('-' + dmg, skill || dmg >= 20 ? 'crit' : 'dmg', 68, 28);
+    setTimeout(function () { if (!B) return; burst(skill ? 14 : 6 + Math.min(B.combo, 6) * 2, skill ? 1 : 0); if (skill || B.combo >= 5) shake(); if (B.hp <= 0) koFx(); }, 300);
     var nm = tag || '';
-    if (nm) fl(nm, skill ? 'skill' : 'praise', 50, 12);
+    if (nm && B.hp > 0) fl(nm, skill ? 'skill' : 'praise', 50, 12);
     if (B.combo >= 2) { var cc = $('#combo'); cc.textContent = B.combo + '연속!'; cc.classList.remove('pop'); void cc.offsetWidth; cc.classList.add('pop'); }
   }
 
@@ -438,7 +459,7 @@
     if (kind === 'fire') {
       var dmg = Math.round(12 * W.atk(B.g) * W.skillMul(B.g) * .65);
       B.hp = Math.max(0, B.hp - dmg); W.SFX.crit(); attackFx(dmg, true, '불꽃!', B.q || {});
-      if (B.hp <= 0 && B.state === 'ask') { B.state = 'fx'; W.later(.8, nextQ); }
+      if (B.hp <= 0 && B.state === 'ask') { B.state = 'fx'; W.later(AUTO_FAST() || B.mode === 'endless' || B.mode === 'bonus' ? .8 : 1.3, nextQ); }
     } else if (kind === 'heal') {
       B.hearts = Math.min(B.maxH, B.hearts + 2); fl('♥ +2', 'heal', 22, 55); fl('회복!', 'skill', 50, 12); W.SFX.heal();
     } else {

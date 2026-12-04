@@ -78,7 +78,7 @@
   }
   WQ.SFX = {
     tap: function () { tone(520, .06, 'triangle', .08); },
-    ok: function () { tone(660, .1, 'triangle', .12); tone(880, .14, 'triangle', .12, 0, .07); },
+    ok: function (n) { var k = Math.pow(2, Math.min(n || 0, 7) / 12); tone(660 * k, .1, 'triangle', .12); tone(880 * k, .14, 'triangle', .12, 0, .07); },
     hit: function () { tone(220, .16, 'sawtooth', .1, 90); },
     crit: function () { tone(440, .12, 'square', .09, 880); tone(660, .12, 'square', .09, 1320, .08); tone(990, .2, 'triangle', .12, 0, .16); },
     no: function () { tone(200, .18, 'square', .08, 110); },

@@ -151,6 +151,13 @@ body.g6 .mnode{background:radial-gradient(circle at 35% 30%,#fff,#d6e4ff);border
 .shot svg{width:100%;height:100%;animation:spin .5s linear infinite}
 @keyframes fly{to{left:64%;bottom:46%}}
 @keyframes spin{to{transform:rotate(360deg)}}
+.shot.big{width:62px;height:62px;filter:drop-shadow(0 0 8px #ffd84a)}
+.pt{position:absolute;width:11px;height:11px;border-radius:50%;pointer-events:none;animation:ptf .7s ease-out forwards;z-index:6}
+@keyframes ptf{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+.enemy.ko{animation:koA .9s ease-in forwards!important;filter:none!important}
+@keyframes koA{0%{filter:brightness(3);transform:scale(1)}25%{transform:scale(1.2) rotate(-8deg);filter:brightness(2)}100%{transform:scale(.1) rotate(500deg) translateY(-60px);opacity:0}}
+#heroBox.cheer{animation:cheer .5s ease-out 2}
+@keyframes cheer{0%,100%{transform:none}40%{transform:translateY(-26px) rotate(-6deg)}}
 #banner{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(28px,6vw,52px);font-weight:900;color:#fff;text-shadow:0 5px 0 #2a2340,0 0 20px rgba(255,200,60,.8);opacity:0;z-index:7;pointer-events:none}
 #banner.go{animation:bn 1.3s ease-out}
 @keyframes bn{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
