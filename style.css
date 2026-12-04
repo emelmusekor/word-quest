@@ -151,7 +151,7 @@ body.g6 .mnode{background:radial-gradient(circle at 35% 30%,#fff,#d6e4ff);border
 .shot svg{width:100%;height:100%;animation:spin .5s linear infinite}
 @keyframes fly{to{left:64%;bottom:46%}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.shot.big{width:62px;height:62px;filter:drop-shadow(0 0 8px #ffd84a)}
+.shot.bigshot{width:62px;height:62px;filter:drop-shadow(0 0 8px #ffd84a)}
 .pt{position:absolute;width:11px;height:11px;border-radius:50%;pointer-events:none;animation:ptf .7s ease-out forwards;z-index:6}
 @keyframes ptf{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
 .enemy.ko{animation:koA .9s ease-in forwards!important;filter:none!important}
@@ -213,8 +213,9 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
 .mc.hl{background:#ffe27a;color:#3b2a14}
 .mc.done{background:#c8f5d6;border-color:#2e9a55;color:#12391f;opacity:.55;box-shadow:none}
 #bottom{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(0,0,0,.28);min-height:70px}
-#hearts{display:flex;gap:2px;flex-wrap:wrap;max-width:50%}
-#hearts svg{width:clamp(26px,4.4vh,34px);height:clamp(26px,4.4vh,34px)}
+#hearts{display:flex;gap:2px;flex-wrap:nowrap;max-width:56%;min-width:0}
+#hearts svg{flex:0 1 auto;min-width:0;width:clamp(26px,4.4vh,34px);height:clamp(26px,4.4vh,34px)}
+#enemyBox.kod #eName,#enemyBox.kod #eBar,#enemyBox.kod #eTrait{opacity:0;transition:opacity .12s}
 #charmN{display:inline-flex;align-items:center;gap:2px;color:#fff;font-weight:900}#charmN svg{width:28px;height:28px}
 #comboChip{background:var(--hot);color:#fff;font-weight:900;border-radius:14px;padding:3px 12px;opacity:0}#comboChip.on{opacity:1}
 #pauseBox .card{max-width:320px;display:flex;flex-direction:column;gap:12px}

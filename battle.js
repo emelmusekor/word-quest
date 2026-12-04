@@ -95,7 +95,7 @@
     $('#nodeTag').textContent = B.mode === 'endless' ? '끝없는 도전 · ' + (B.wave + 1) : W.nodeLabel(g, B.def);
     $('#battle').className = 'screen show ' + W.WORLD[g].cls;
     $('#fxLayer').innerHTML = '';
-    $('#enemy').classList.remove('charge', 'ko'); skillUI();
+    $('#enemy').classList.remove('charge', 'ko'); $('#enemyBox').classList.remove('kod'); skillUI();
   }
   function goldMon(g) { return g === 4 ? { n: '황금 토끼', c: '#ffe27a', c2: '#c9961a', b: 'round', e: 2, m: 'grin', f: ['longears', 'belly', 'crown'] } : { n: '황금 별똥별', c: '#ffe27a', c2: '#c9961a', b: 'blob', e: 2, m: 'grin', f: ['spikes', 'crown'] }; }
 
@@ -426,7 +426,7 @@
   function koFx() {
     if (!B || B.koDone || B.mode === 'serve') return; B.koDone = 1;
     var big = B.def.t === 'boss' || B.def.t === 'mid';
-    $('#enemy').classList.add('ko'); burst(big ? 30 : 20, 1); shake(); W.SFX.boom && W.SFX.boom();
+    $('#enemy').classList.add('ko'); $('#enemyBox').classList.add('kod'); burst(big ? 30 : 20, 1); shake(); W.SFX.boom && W.SFX.boom();
     var h = $('#heroBox'); h.classList.add('cheer'); setTimeout(function () { h.classList.remove('cheer'); }, 900);
     if (B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss') fl(big ? '대승리!' : '쓰러뜨렸다!', 'crit', 50, 19);
     if (B.mode === 'endless') setTimeout(function () { if (B) B.koDone = 0; }, 900);
@@ -435,10 +435,10 @@
   function attackFx(dmg, skill, tag, q) {
     var h = $('#heroBox'); h.classList.add('atk'); setTimeout(function () { h.classList.remove('atk'); }, 420);
     var cb = B.combo >= 3 && !skill;
-    var s = document.createElement('div'); s.className = 'shot' + (skill ? ' huge' : cb ? ' big' : ''); s.innerHTML = Art.ui('star');
+    var s = document.createElement('div'); s.className = 'shot' + (skill ? ' huge' : cb ? ' bigshot' : ''); s.innerHTML = Art.ui('star');
     $('#fxLayer').appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 700);
     var e = $('#enemy'); setTimeout(function () { e.classList.add('hit'); setTimeout(function () { e.classList.remove('hit'); }, 350); }, 250);
-    fl('-' + dmg, skill || dmg >= 20 ? 'crit' : 'dmg', 68, 22);
+    fl('-' + dmg, skill || dmg >= 20 ? 'crit' : 'dmg', 70, 37);
     setTimeout(function () { if (!B) return; burst(skill ? 14 : 6 + Math.min(B.combo, 6) * 2, skill ? 1 : 0); if (skill || B.combo >= 5) shake(); if (B.hp <= 0) koFx(); }, 300);
     var nm = tag || '';
     if (nm && B.hp > 0) fl(nm, skill ? 'skill' : 'praise', 50, 19);
