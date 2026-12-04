@@ -304,3 +304,23 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
 .enemy.charge{filter:drop-shadow(0 0 14px #ff2a3c) drop-shadow(0 0 4px #ff2a3c)}
 
 .qbig.rv{color:#1f8a46}
+
+/* 볼거리: 배경 움직임 · 등장 연출 · 보스 기운 */
+.bgx-cl{animation:bgxcl 70s linear infinite}
+@keyframes bgxcl{from{transform:translateX(-120px)}to{transform:translateX(930px)}}
+.bgx-tw{animation:bgxtw 2.4s ease-in-out infinite}
+@keyframes bgxtw{0%,100%{opacity:.2}50%{opacity:1}}
+.bgx-ff{animation:bgxff 4s ease-in-out infinite}
+@keyframes bgxff{0%,100%{opacity:.1;transform:translate(0,0)}50%{opacity:1;transform:translate(14px,-18px)}}
+.bgx-pt{animation:bgxpt 13s linear infinite}
+@keyframes bgxpt{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.9}100%{transform:translate(-90px,330px) rotate(300deg);opacity:.2}}
+.bgx-sh{animation:bgxsh 9s ease-in infinite;opacity:0}
+.bgx-sh2{animation-duration:13s;animation-delay:-5s}
+@keyframes bgxsh{0%{transform:translate(700px,20px);opacity:0}2%{opacity:1}12%{transform:translate(380px,150px);opacity:0}100%{transform:translate(380px,150px);opacity:0}}
+.enemy.ent{animation:entA .7s cubic-bezier(.2,1.4,.4,1)}
+.enemy.huge.ent{animation:entH .9s cubic-bezier(.2,1.2,.4,1)}
+@keyframes entA{0%{transform:translateX(140px) scale(.5);opacity:0}60%{opacity:1}100%{transform:none}}
+@keyframes entH{0%{transform:translateY(-260px) scale(1.6);opacity:0}55%{transform:translateY(0) scale(1.18);opacity:1}70%{transform:translateY(-14px) scale(1.12)}100%{transform:scale(1.18)}}
+#arena.bossy::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 72% 92%,rgba(255,50,70,.38),transparent 62%);animation:bossg 2.2s ease-in-out infinite}
+@keyframes bossg{0%,100%{opacity:.45}50%{opacity:1}}
+@media (max-width:620px) and (min-height:760px){#arena{height:40%}}

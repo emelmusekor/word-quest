@@ -96,6 +96,14 @@
     $('#battle').className = 'screen show ' + W.WORLD[g].cls;
     $('#fxLayer').innerHTML = '';
     $('#enemy').classList.remove('charge', 'ko'); $('#enemyBox').classList.remove('kod'); skillUI();
+    // 등장 연출: 일반은 옆에서 튀어 들어오고, 보스는 위에서 쿵 떨어지며 화면이 흔들림
+    var huge = B.def.t === 'boss' || B.def.t === 'mid', en = $('#enemy'), ar = $('#arena');
+    ar.classList.toggle('bossy', huge && showE);
+    if (showE && !AUTO_FAST()) {
+      en.classList.add('ent');
+      setTimeout(function () { en.classList.remove('ent'); }, huge ? 950 : 750);
+      if (huge) { setTimeout(function () { ar.classList.add('quake'); setTimeout(function () { ar.classList.remove('quake'); }, 480); }, 480); }
+    }
   }
   function goldMon(g) { return g === 4 ? { n: '황금 토끼', c: '#ffe27a', c2: '#c9961a', b: 'round', e: 2, m: 'grin', f: ['longears', 'belly', 'crown'] } : { n: '황금 별똥별', c: '#ffe27a', c2: '#c9961a', b: 'blob', e: 2, m: 'grin', f: ['spikes', 'crown'] }; }
 

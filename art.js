@@ -173,15 +173,30 @@ window.Art = (function () {
     }[k] || '') + '</svg>';
   }
 
+  // 배경 움직임 조각(구름·꽃잎·반딧불): 클래스 접두어 bgx- 는 style.css 에서 움직임을 줌
+  function cloud(i, y, c, o, d) {
+    return '<g class="bgx-cl" style="animation-delay:' + d + 's;animation-duration:' + (64 + i * 14) + 's" opacity="' + o + '"><g transform="translate(0 ' + y + ')" fill="' + c + '"><ellipse cx="0" cy="0" rx="58" ry="17"/><ellipse cx="34" cy="-11" rx="34" ry="15"/><ellipse cx="-30" cy="-7" rx="26" ry="12"/></g></g>';
+  }
+  function flies(n, c) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += '<circle class="bgx-ff" cx="' + (60 + (i * 131) % 700) + '" cy="' + (150 + (i * 53) % 150) + '" r="3.2" fill="' + c + '" style="animation-delay:-' + (i * 0.9).toFixed(1) + 's;animation-duration:' + (3 + i % 3) + 's"/>';
+    return s;
+  }
+  function petals() {
+    var s = '';
+    for (var i = 0; i < 6; i++) s += '<ellipse class="bgx-pt" cx="' + (90 + i * 120) + '" cy="40" rx="5" ry="3" fill="#ffc8d8" style="animation-delay:-' + (i * 2.3).toFixed(1) + 's;animation-duration:' + (11 + i % 3 * 2) + 's"/>';
+    return s;
+  }
+
   // 배경 장면: 학년·구간별
   function bg(g, z) {
     var s = '<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" class="bgsvg">';
     if (g === 4) {
       var sky = [['#bfe8ff', '#eaffd8'], ['#6a5a98', '#d89a7a'], ['#1f2a5a', '#5a6aa8']][z % 3];
       s += '<defs><linearGradient id="gs' + z + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs><rect width="800" height="400" fill="url(#gs' + z + ')"/>';
-      if (z === 0) s += '<circle cx="640" cy="70" r="34" fill="#fff6a8"/><g fill="#fff" opacity=".9"><ellipse cx="160" cy="80" rx="60" ry="18"/><ellipse cx="200" cy="68" rx="36" ry="16"/><ellipse cx="480" cy="110" rx="50" ry="14"/></g>';
-      if (z === 1) s += '<g fill="#3a2a5a"><path d="M0 400 L0 120 Q60 60 120 140 Q180 40 260 130 Q340 60 420 140 Q520 40 600 130 Q700 70 800 120 L800 400Z"/></g><g fill="#ffd84a" opacity=".8"><circle cx="150" cy="200" r="3"/><circle cx="400" cy="170" r="3"/><circle cx="640" cy="220" r="3"/></g>';
-      if (z === 2) s += '<circle cx="600" cy="80" r="40" fill="#fff8d0"/><circle cx="615" cy="72" r="38" fill="#3a4a8a" opacity=".5"/><g fill="#fff"><circle cx="100" cy="60" r="2"/><circle cx="240" cy="110" r="2"/><circle cx="360" cy="50" r="2"/><circle cx="480" cy="140" r="2"/><circle cx="720" cy="170" r="2"/></g>';
+      if (z === 0) s += '<circle cx="640" cy="70" r="34" fill="#fff6a8"/>' + cloud(0, 80, '#fff', .9, 0) + cloud(1, 118, '#fff', .8, -22) + cloud(2, 52, '#fff', .7, -41) + petals();
+      if (z === 1) s += '<g fill="#3a2a5a"><path d="M0 400 L0 120 Q60 60 120 140 Q180 40 260 130 Q340 60 420 140 Q520 40 600 130 Q700 70 800 120 L800 400Z"/></g><g fill="#ffd84a" opacity=".8"><circle cx="150" cy="200" r="3"/><circle cx="400" cy="170" r="3"/><circle cx="640" cy="220" r="3"/></g>' + cloud(0, 70, '#e8c8e8', .35, -8) + flies(6, '#ffe27a');
+      if (z === 2) s += '<circle cx="600" cy="80" r="40" fill="#fff8d0"/><circle cx="615" cy="72" r="38" fill="#3a4a8a" opacity=".5"/><g fill="#fff"><circle cx="100" cy="60" r="2"/><circle cx="240" cy="110" r="2"/><circle cx="360" cy="50" r="2"/><circle cx="480" cy="140" r="2"/><circle cx="720" cy="170" r="2"/></g>' + cloud(1, 96, '#8a9ad0', .3, -15) + flies(8, '#c8f0ff');
       var tc = ['#4fb04a', '#4a3a6a', '#1f3a4a'][z % 3], tc2 = ['#3a8a3a', '#3a2a5a', '#16303a'][z % 3];
       s += '<path d="M0 330 Q150 290 300 320 Q460 350 600 310 Q720 290 800 320 L800 400 L0 400Z" fill="' + tc + '"/>';
       for (var i = 0; i < 9; i++) { var x = 40 + i * 92 + (i % 2) * 18, h = 70 + (i * 37 % 50); s += '<g transform="translate(' + x + ' ' + (322 - (i % 3) * 8) + ')"><rect x="-7" y="-4" width="14" height="' + (h * .5) + '" fill="#6a4a2a"/><path d="M-30 0 L0 -' + h + ' L30 0Z" fill="' + tc2 + '"/><path d="M-24 -26 L0 -' + (h + 20) + ' L24 -26Z" fill="' + tc2 + '"/></g>'; }
@@ -189,10 +204,11 @@ window.Art = (function () {
     } else {
       var sk = [['#1a1650', '#4a2a8a'], ['#2a1030', '#7a2a5a'], ['#050818', '#1a1a4a']][z % 3];
       s += '<defs><linearGradient id="gs' + z + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sk[0] + '"/><stop offset="1" stop-color="' + sk[1] + '"/></linearGradient></defs><rect width="800" height="400" fill="url(#gs' + z + ')"/>';
-      for (var j = 0; j < 40; j++) s += '<circle cx="' + ((j * 193) % 800) + '" cy="' + ((j * 97) % 300) + '" r="' + (1 + (j % 3) * .7) + '" fill="#fff" opacity="' + (.4 + (j % 4) * .15) + '"/>';
+      for (var j = 0; j < 40; j++) s += '<circle cx="' + ((j * 193) % 800) + '" cy="' + ((j * 97) % 300) + '" r="' + (1 + (j % 3) * .7) + '" fill="#fff" opacity="' + (.4 + (j % 4) * .15) + '"' + (j % 3 === 0 ? ' class="bgx-tw" style="animation-delay:-' + (j % 7) * .6 + 's"' : '') + '/>';
       if (z === 0) s += '<circle cx="620" cy="110" r="60" fill="#ff9a5a"/><ellipse cx="620" cy="110" rx="96" ry="14" fill="none" stroke="#ffd0a0" stroke-width="6" transform="rotate(-18 620 110)"/><circle cx="130" cy="90" r="24" fill="#7ad0ff"/>';
       if (z === 1) s += '<g fill="#8a7a6a"><circle cx="170" cy="100" r="30"/><circle cx="420" cy="60" r="20"/><circle cx="660" cy="140" r="38"/><circle cx="520" cy="190" r="14"/></g><g fill="#6a5a4a"><circle cx="160" cy="92" r="8"/><circle cx="676" cy="130" r="10"/></g>';
       if (z === 2) s += '<circle cx="520" cy="120" r="70" fill="#000"/><ellipse cx="520" cy="120" rx="140" ry="26" fill="none" stroke="#ff7ab0" stroke-width="8" transform="rotate(-14 520 120)"/><ellipse cx="520" cy="120" rx="110" ry="18" fill="none" stroke="#b18cff" stroke-width="5" transform="rotate(-14 520 120)"/>';
+      s += '<g class="bgx-sh"><path d="M0 0 L-70 -26" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/><circle r="3.5" fill="#fff"/></g><g class="bgx-sh bgx-sh2"><path d="M0 0 L-50 -18" stroke="#bfe6ff" stroke-width="2" stroke-linecap="round" opacity=".8"/><circle r="2.5" fill="#bfe6ff"/></g>';
       s += '<path d="M0 360 L800 360 L800 400 L0 400Z" fill="#2a3a78"/><path d="M0 360 L800 360" stroke="#7ad0ff" stroke-width="4"/>';
       for (var k = 0; k < 10; k++) s += '<rect x="' + (k * 82 + 8) + '" y="372" width="48" height="6" rx="3" fill="#7ad0ff" opacity=".5"/>';
       s += '<path d="M0 360 L0 300 L80 300 L80 360Z M700 360 L700 280 L800 280 L800 360Z" fill="#3a4a98" stroke="#7ad0ff" stroke-width="2"/>';
