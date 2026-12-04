@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>워드 퀘스트 선생님 안내</title>
+<style>body{font-family:"Malgun Gothic",sans-serif;max-width:780px;margin:0 auto;padding:18px;line-height:1.65;color:#23305a;background:#f4f8ff}h1{margin:.2em 0}h2{margin-top:1.4em;border-bottom:3px solid #8cc4ff}code{background:#e3edff;padding:1px 6px;border-radius:6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #c5d6f3;padding:4px 8px;font-size:14px}a{color:#1d4a9a}</style></head><body>
+<h1>워드 퀘스트 선생님 안내</h1><p><a href="index.html">게임으로 돌아가기</a></p>
+<h2>한 단원 한 차시(40분)</h2>
+<p>학생이 그날 배우는 단원 하나만 골라도 40분이 차도록 모험 지도가 한 단원에 16칸(4학년)·18칸(6학년)이에요. 칸마다 놀이 방식이 달라요. 지도에서 갈림길을 골라 가며 대결·보물·가게·쉼터·수수께끼·보스를 만나요. 도중에 멈춰도 그 기기에 저장돼 다음 시간에 이어서 해요.</p>
+<h2>바로 들어가는 주소</h2>
+<p>칠판에 <code>?g=4&amp;u=3</code> 처럼 학년(g)과 단원(u)을 붙여 주면 그 단원 모험 지도로 바로 열려요. 반 코드와 번호로 참여하면 칸을 끝낼 때마다 선생님 화면에 기록이 쌓여요.</p>
+<h2>학년별로 달라요</h2>
+<p><b>4학년 · 콩콩 숲 마을</b> 듣고 고르기, 그림↔낱말, 첫 글자, 철자, 가짜 낱말 찾기, 짧은 문장 어순 같은 듣기·낱말 중심. 시간이 넉넉해요.<br>
+<b>6학년 · 별빛 우주 정거장</b> 어순 주문, 질문↔대답 받아치기, 빈칸, 틀린 문장 찾기, 듣고 대답하기, 받아쓰기 같은 문장·대화 중심. 더 빠르고 보기가 헷갈려요.</p>
+<h2>하는 법</h2>
+<p>영어 문제를 맞히면 기술이 나가요. 빠르게 맞힐수록 세고, 네 번 연속 맞히면 연속기가 터져요. 틀리거나 시간이 지나면 몬스터가 공격해 하트가 줄어요. 틀린 낱말은 같은 판에서 한 번 더 나오고, 맞히면 익힘(🌟)이 올라가요. 졌을 때는 바로 같은 칸에 다시 도전해요. 영어는 기기의 음성으로 읽어 줘요(음성이 없으면 글자로 보여 줘요).</p>
+<h2>모으기·키우기</h2>
+<p>금화로 가게에서 물약·방패 부적을 사고, 별로 얻은 보석으로 캠프에서 무기·방패·연속기를 키워요. 단원을 깨면 동료가 합류하고, 모은 별로 모자를 열어 꾸밀 수 있어요. 단원을 깬 뒤에는 별 3개 다시 모험, 끝없는 도전(지난 단원 섞기)이 열려요.</p>
+<h2>단원별 내용</h2><div id="t"></div>
+<script src="content.js"></script><script>
+let h='';for(const g of [4,6]){h+='<h3>'+g+'학년</h3><table><tr><th>단원</th><th>주제</th><th>낱말·표현</th></tr>';ENG_CONTENT['g'+g].forEach(u=>{h+='<tr><td>'+u.n+'</td><td>'+u.title+' ('+u.titleKo+')</td><td>'+u.words.length+' · '+u.sentences.length+'</td></tr>'})
+h+='</table>'}document.getElementById('t').innerHTML=h</script></body></html>

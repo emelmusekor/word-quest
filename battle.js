@@ -1,0 +1,501 @@
+/* 워드 퀘스트 — 대결 엔진(대결·보스·가게 손님·쉼터 복습·수수께끼·보물 자물쇠·끝없는 도전) + 자동 시험 */
+(function () {
+  'use strict';
+  var W = window.WQ, $ = W.$, QG = W.QG, Art = window.Art, G = W.G;
+  var B = null;
+  var ABIL = { bunny: 'heal', robot: 'heal', squirrel: 'hint', alien: 'hint', owl: 'time', comet: 'time', dragon: 'fire', moon: 'fire' };
+  var SPEED_SUB = { 4: ['meanW', 'pic', 'listenW'], 6: ['meanS', 'qa', 'meanW'] };
+  var seen = {};
+  W.seenKinds = seen;
+
+  function sh(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function comp() { var id = W.save.camp[B.g].act; return W.save.camp[B.g].comps.indexOf(id) >= 0 ? id : ''; }
+  function abil() { return ABIL[comp()] || ''; }
+
+  // ------------------------------------------------------------ 시작
+  function start(o) {
+    var g = o.g, u = o.u, def = o.def, mode = o.mode || (def.t === 'mid' || def.t === 'boss' || def.t === 'bonus' ? def.t : def.t);
+    var hard = !!def.hard, help = (o.redo || 0) >= 2 ? 1 : 0;
+    var bossy = def.t === 'mid' || def.t === 'boss';
+    B = {
+      mode: mode, g: g, u: u, def: def, run: o.run, onEnd: o.onEnd, layer: o.layer, redo: o.redo || 0, help: help, hard: hard,
+      N: def.n || 8, qi: 0, kindI: 0, kinds: def.k || ['meanW'], bags: {}, retry: [], missed: {}, mixU: o.mixU || 0,
+      combo: 0, bestCombo: 0, lost: 0, gold: 0, gems: 0, newMast: 0, right: 0, wrong: 0, served: 0, left: 0, success: 0,
+      q: null, state: 'idle', t: 0, tmax: 1, idle: 0, idleAcc: 0, golden: false, tw: 0, pos: 0, chips: [], m: null, thinkT: 0, over: false, hintUsed: false,
+      phase: -1, phases: def.t === 'boss' ? 3 : def.t === 'mid' ? 2 : 1, wave: 0, healN: 0, mon: o.mon, bossIdx: o.bossIdx || 0, since: 0
+    };
+    var run = o.run;
+    B.hearts = Math.min(W.maxHearts(g), (run ? run.hearts : W.maxHearts(g)));
+    if (mode === 'rest') { B.hearts = W.maxHearts(g); if (run) { run.potion = Math.min(3, (run.potion || 0) + 1); } }
+    if (o.fresh || o.redo) B.hearts = W.maxHearts(g);
+    B.maxH = W.maxHearts(g);
+    if (g === 4 && (def.t === 'battle' || def.t === 'mid' || def.t === 'boss' || def.t === 'bonus')) B.N = Math.round(B.N * 1.12);
+    var hpN = B.N * 16 * (hard ? 1.15 : 1) * (help ? .8 : 1);
+    if (mode === 'endless') { hpN = 8 * 16; B.N = 8; }
+    B.max = B.hp = hpN;
+    if (mode === 'rest' && run) { B.retry = (run.missed || []).slice(0, 4); run.missed = []; }
+    G.screen = 'battle'; W.show('battle');
+    buildArena();
+    $('#qbody').innerHTML = ''; $('#qhead').innerHTML = '';
+    setHud();
+    W.clearLater();
+    try { window.CL && CL.begin(); } catch (e) {}
+    var intro = mode === 'serve' ? '손님이 왔어요!' : mode === 'rest' ? '쉼터에서 한숨!' : mode === 'riddle' ? '수수께끼!' : mode === 'treasure' ? '보물 상자 발견!' : mode === 'bonus' ? (g === 4 ? '황금 토끼 출현!' : '황금 별똥별 출현!') : def.t === 'boss' ? '마지막 보스!' : def.t === 'mid' ? '중간 보스!' : mode === 'endless' ? '끝없는 도전!' : '대결 시작!';
+    banner(intro);
+    B.state = 'intro';
+    W.later(AUTO_FAST() ? .3 : 1.1, nextQ);
+  }
+  function AUTO_FAST() { return W.AUTO !== null; }
+
+  function buildArena() {
+    var g = B.g, zone = B.mode === 'endless' ? (B.u % 3) : W.zoneOf(g, B.layer || 0);
+    $('#arenaBg').innerHTML = Art.bg(g, zone);
+    var sp;
+    if (B.mode === 'serve' || B.mode === 'rest' || B.mode === 'riddle' || B.mode === 'treasure') {
+      sp = B.mode === 'serve' ? Art.MON[g][(B.layer + 3) % 10] : null;
+    }
+    var main = B.def.t === 'boss' ? Art.BOSS[g][2] : B.def.t === 'mid' ? Art.BOSS[g][B.bossIdx] : B.mode === 'bonus' ? goldMon(g) : Art.MON[g][B.mon != null ? B.mon : 0];
+    B.espec = main; B.ename = main.n;
+    var showE = B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss' || B.mode === 'bonus' || B.mode === 'endless';
+    $('#enemy').innerHTML = showE ? Art.mon(main) : (sp ? Art.mon(sp) : (B.mode === 'rest' ? Art.icon('rest') : B.mode === 'treasure' ? Art.icon('treasure') : Art.icon('riddle')));
+    $('#enemy').className = 'enemy' + (B.def.t === 'boss' || B.def.t === 'mid' ? ' huge' : '') + (showE ? '' : ' prop');
+    $('#eBar').style.display = showE ? '' : 'none';
+    $('#eName').textContent = showE ? main.n : '';
+    var sv = W.save.camp[g];
+    $('#hero').innerHTML = Art.hero(g, { hat: sv.hat, color: sv.col });
+    var c = comp();
+    var cd = c ? Art.COMP[g].filter(function (x) { return x.id === c; })[0] : null;
+    $('#comp').innerHTML = cd ? Art.mon(cd.sp) : '';
+    $('#comp').style.display = cd ? '' : 'none';
+    $('#bComp').style.display = (abil() === 'hint') ? '' : 'none';
+    $('#bComp').innerHTML = cd ? Art.mon(cd.sp) : '';
+    $('#nodeTag').textContent = B.mode === 'endless' ? '끝없는 도전 · ' + (B.wave + 1) : W.nodeLabel(g, B.def);
+    $('#battle').className = 'screen show ' + W.WORLD[g].cls;
+    $('#fxLayer').innerHTML = '';
+  }
+  function goldMon(g) { return g === 4 ? { n: '황금 토끼', c: '#ffe27a', c2: '#c9961a', b: 'round', e: 2, m: 'grin', f: ['longears', 'belly', 'crown'] } : { n: '황금 별똥별', c: '#ffe27a', c2: '#c9961a', b: 'blob', e: 2, m: 'grin', f: ['spikes', 'crown'] }; }
+
+  // ------------------------------------------------------------ 문제 고르기
+  function pickItem(kind) {
+    var src = QG.src(kind); if (src === 'u') return null;
+    var g = B.g, u = B.u, bag = B.bags[kind];
+    if (!bag || !bag.length) {
+      var list = [];
+      if (B.mixU) { for (var k = 1; k <= B.mixU; k++) list = list.concat(QG.items(src, g, k)); }
+      else list = QG.items(src, g, u);
+      list = list.filter(function (it) { return QG.ok(kind, it, g); });
+      if (list.length < 4 && !B.mixU) list = list.concat(QG.pool(src, g, u, true).filter(function (it) { return QG.ok(kind, it, g); }));
+      if (!list.length) list = QG.pool(src, g, u, false).filter(function (it) { return QG.ok(kind, it, g); });
+      bag = B.bags[kind] = sh(list);
+    }
+    return bag.pop();
+  }
+  function curKinds() {
+    var ks = B.kinds, ph = B.phases;
+    if (B.mode === 'endless') { var all = Object.keys(W.KIND[B.g]).filter(function (k) { return k.indexOf('match') !== 0 && k !== 'speed'; }); return all; }
+    if (ph <= 1) return ks;
+    var per = Math.ceil(ks.length / ph), p = Math.min(ph - 1, Math.max(0, B.phase));
+    var r = ks.slice(p * per, p * per + per); return r.length ? r : ks;
+  }
+  function makeQ() {
+    var g = B.g, u = B.u, kind, item, q;
+    if (B.mode === 'treasure') { kind = B.kinds[0]; q = QG.make(kind, g, u, null); q.t0 = kind; return q; }
+    if (B.retry.length && (B.qi % 3 === 2 || B.mode === 'rest') && B.mode !== 'riddle') {
+      var r = B.retry.shift(); q = QG.make(r.kind, g, u, r.item); q.retry = true; q.item = r.item; q.kind0 = r.kind; return q;
+    }
+    var ks = curKinds();
+    kind = ks[B.kindI++ % ks.length];
+    if (B.mode === 'endless') kind = ks[Math.floor(Math.random() * ks.length)];
+    var speed = kind === 'speed' || (B.mode === 'bonus' && false);
+    if (kind === 'speed') { var sub = SPEED_SUB[g]; kind = sub[(B.qi) % sub.length]; }
+    item = pickItem(kind);
+    var uu = B.mixU ? 1 + Math.floor(Math.random() * B.mixU) : u;
+    q = QG.make(kind, g, uu, item); q.item = item; q.kind0 = kind; q.speed = speed || B.mode === 'bonus' || B.mode === 'serve';
+    if (B.def.k.indexOf('speed') >= 0 && B.mode !== 'serve') q.speed = true;
+    if (B.mode === 'riddle') addDecoy(q);
+    return q;
+  }
+  function addDecoy(q) {
+    if (q.fmt !== 'tiles') return;
+    var g = B.g, cand = [];
+    if (q.join === '') { cand = 'abcdefghijklmnoprstuwy'.split('').filter(function (x) { return q.sol.indexOf(x) < 0; }); }
+    else { W.C['g' + g].forEach(function (x, i) { if (i !== B.u - 1) x.sentences.forEach(function (s) { s.en.split(' ').forEach(function (t) { if (q.sol.indexOf(t) < 0 && /^[A-Za-z]{3,}[.?!]?$/.test(t)) cand.push(t); }); }); }); }
+    if (!cand.length) return;
+    var d = cand[Math.floor(Math.random() * cand.length)];
+    if (q.join !== '' && !/[.?!]$/.test(d) === false) d = d.replace(/[.?!]$/, '');
+    q.tiles = sh(q.tiles.concat([d])); q.decoy = d;
+  }
+  function timeFor(q) {
+    var g = B.g, t;
+    if (q.fmt === 'choice') t = g === 4 ? 10 : 8.5;
+    else if (q.fmt === 'tiles') t = (g === 4 ? 9 : 8) + q.sol.length * (q.join === '' ? 1.5 : 2.6) + (q.kind === 'dict' ? 3 : 0);
+    else t = g === 4 ? 42 : 38;
+    if (q.speed && q.fmt === 'choice') t = g === 4 ? 5.5 : 4.5;
+    if (B.mode === 'riddle') t = 32;
+    if (B.mode === 'rest') t = 14;
+    if (B.mode === 'serve') t = g === 4 ? 9 : 8;
+    if (abil() === 'time') t *= 1.25;
+    if (B.hard) t *= .9;
+    if (B.help) t *= 1.3;
+    if (B.def.t === 'boss' && B.phase >= 2) t *= .92;
+    return t;
+  }
+
+  // ------------------------------------------------------------ 다음 문제
+  function nextQ() {
+    if (!B || B.over) return;
+    var fighting = B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss' || B.mode === 'bonus' || B.mode === 'endless';
+    if (fighting && B.hp <= 0) {
+      if (B.mode === 'endless') { B.wave++; B.hp = B.max = 8 * 16 * (1 + B.wave * .05); B.hearts = Math.min(B.maxH, B.hearts + 1); var ms = Art.MON[B.g]; B.espec = ms[Math.floor(Math.random() * ms.length)]; $('#enemy').innerHTML = Art.mon(B.espec); $('#eName').textContent = B.espec.n; $('#nodeTag').textContent = '끝없는 도전 · ' + (B.wave + 1); banner((B.wave + 1) + '번째 몬스터!'); setHud(); }
+      else return win();
+    }
+    if (!fighting && B.qi >= B.N) return win();
+    if (B.mode === 'treasure' && B.qi >= 1) return win();
+    // 보스 단계 바뀜
+    if (B.phases > 1) {
+      var ph = Math.min(B.phases - 1, Math.floor((1 - B.hp / B.max) * B.phases));
+      if (ph !== B.phase) { var first = B.phase < 0; B.phase = ph; if (!first) { banner(ph === B.phases - 1 && B.phases === 3 ? '보스가 화났어요!' : (ph + 1) + '단계!'); W.SFX.boom(); shake(); B.kindI = 0; if (B.hearts < B.maxH) { B.hearts = Math.min(B.maxH, B.hearts + 2); fl('♥ +2', 'heal', 22, 55); W.SFX.heal(); } } }
+    } else B.phase = 0;
+    var q;
+    try { q = makeQ(); } catch (e) { W.err(e); return; }
+    if (!q) { W.err('문제 없음 ' + B.kinds); return; }
+    B.q = q; B.qi++; G.qN = (G.qN || 0) + 1; B.tw = 0; B.pos = 0; B.hintUsed = B.hintUsed; B.m = null;
+    seen[B.g + ':' + q.kind] = 1; seen['*' + B.g + ':' + q.kind] = 1;
+    var gp = B.hard ? .2 : .12;
+    B.golden = fighting && B.mode !== 'bonus' && B.qi > 2 && !q.speed && Math.random() < gp && !(B.def.easy);
+    if (B.mode === 'bonus') B.golden = false;
+    B.tmax = B.t = timeFor(q);
+    B.state = 'ask'; B.thinkT = 0;
+    showQ();
+    setHud();
+  }
+
+  // ------------------------------------------------------------ 문제 그리기
+  function showQ() {
+    var q = B.q, h = q.head || {}, g = B.g;
+    var label = q.kind === 'matchPic' || q.kind === 'matchKo' || q.kind === 'matchQA' || q.kind === 'matchS' ? W.KIND[g][q.kind] : (q.speed && !(B.mode === 'serve') ? '스피드 연타' : W.KIND[g][q.kind] || '');
+    if (B.mode === 'serve') label = '손님 ' + (B.qi) + '/' + B.N;
+    if (B.mode === 'rest') label = '복습 ' + B.qi + '/' + B.N;
+    if (B.mode === 'riddle') label = '수수께끼 ' + B.qi + '/' + B.N;
+    var s = '<div class="qtag' + (B.golden ? ' gold' : '') + '">' + esc(label) + (q.retry ? ' · 다시!' : '') + (B.golden ? ' · 황금 문제 ✨' : '') + '</div>';
+    if (q.fmt !== 'match') {
+      var ear = h.ear && W.ttsOK(), txt = h.big || '';
+      if (h.ear && !W.ttsOK()) txt = h.fb || '';
+      s += '<div class="qh">';
+      if (h.emoji) s += '<div class="qe">' + h.emoji + '</div>';
+      if (ear) s += '<button class="spk lg" data-say="' + esc(h.spk) + '" aria-label="다시 듣기">' + Art.ui('speaker') + '<span>다시 듣기</span></button>';
+      else if (h.spk && W.ttsOK()) s += '<button class="spk" data-say="' + esc(h.spk) + '" aria-label="듣기">' + Art.ui('speaker') + '</button>';
+      if (txt) s += '<div class="qbig' + (txt.length > 34 ? ' xs' : txt.length > 20 ? ' sm' : '') + '">' + esc(txt) + '</div>';
+      if (h.sub) s += '<div class="qsub">' + esc(h.sub) + '</div>';
+      s += '</div>';
+    }
+    $('#qhead').innerHTML = s;
+    var body = '';
+    if (q.fmt === 'choice') {
+      var lens = Math.max.apply(null, q.opts.map(function (o) { return (o.t || '').length; }));
+      body = '<div class="opts' + (lens > 30 ? ' long' : lens > 16 ? ' mid' : '') + (q.opts.every(function (o) { return !o.t; }) ? ' emo' : '') + '">' + q.opts.map(function (o, i) {
+        return '<button class="opt" data-i="' + i + '"><b class="no">' + (i + 1) + '</b>' + (o.e ? '<span class="oe">' + o.e + '</span>' : '') + (o.t ? '<span class="ot">' + esc(o.t) + '</span>' : '') + '</button>';
+      }).join('') + '</div>';
+    } else if (q.fmt === 'tiles') {
+      B.chips = q.tiles.map(function (t) { return { t: t, used: false }; });
+      body = '<div class="slots' + (q.join === '' ? ' letters' : '') + '">' + q.sol.map(function () { return '<i class="slot"></i>'; }).join('') + '</div><div class="pool' + (q.join === '' ? ' letters' : '') + '">' + B.chips.map(function (c, i) { return '<button class="chip" data-i="' + i + '">' + esc(c.t) + '</button>'; }).join('') + '</div>';
+    } else {
+      var L = sh(q.pairs.map(function (p, i) { return { t: p[0], i: i }; })), R = sh(q.pairs.map(function (p, i) { return { t: p[1], i: i }; }));
+      B.m = { sel: null, done: 0, wrong: 0 };
+      var cell = function (c, side) { var emo = q.emo && side === 'L'; return '<button class="mc ' + side + (emo ? ' emo' : '') + '" data-side="' + side + '" data-i="' + c.i + '">' + esc(c.t) + '</button>'; };
+      body = '<div class="match"><div class="mcol">' + L.map(function (c) { return cell(c, 'L'); }).join('') + '</div><div class="mcol">' + R.map(function (c) { return cell(c, 'R'); }).join('') + '</div></div>';
+    }
+    $('#qbody').innerHTML = body;
+    $('#qpanel').classList.toggle('golden', B.golden);
+    if (h.spk) W.later(.15, function () { if (B && B.q === q) W.say(h.spk); });
+    if (q.fmt === 'match') $('#qhead').innerHTML = s;
+  }
+
+  // ------------------------------------------------------------ 입력
+  function touch() { if (B) { B.idle = 0; B.idleAcc = 0; } }
+  function pickOpt(i) {
+    if (!B || B.state !== 'ask' || B.q.fmt !== 'choice') return;
+    touch();
+    var q = B.q, btns = W.$$('#qbody .opt');
+    if (btns[i] && btns[i].classList.contains('gone')) return;
+    B.state = 'fx';
+    if (i === q.ans) { btns[i].classList.add('right'); correct(); }
+    else { btns[i].classList.add('wrong'); btns[q.ans].classList.add('right'); wrong('wrong'); }
+  }
+  function tapChip(i) {
+    if (!B || B.state !== 'ask' || B.q.fmt !== 'tiles') return;
+    touch();
+    var q = B.q, c = B.chips[i]; if (!c || c.used) return;
+    var btns = W.$$('#qbody .chip'), slots = W.$$('#qbody .slot');
+    var exp = q.sol[B.pos];
+    if (c.t === exp) {
+      c.used = true; btns[i].classList.add('used'); btns[i].classList.remove('hl'); slots[B.pos].textContent = c.t; slots[B.pos].classList.add('on'); B.pos++; W.SFX.tap();
+      if (B.pos === q.sol.length) { B.state = 'fx'; correct(); }
+    } else {
+      B.tw++; B.combo = 0; B.t = Math.max(.6, B.t - 2.5); btns[i].classList.add('shake'); setTimeout(function () { btns[i].classList.remove('shake'); }, 400); W.SFX.no(); setHud();
+      if (B.tw >= 3) { B.state = 'fx'; W.$$('#qbody .slot').forEach(function (s, k) { s.textContent = q.sol[k]; s.classList.add('rev'); }); wrong('taps'); }
+    }
+  }
+  function tapCell(el) {
+    if (!B || B.state !== 'ask' || B.q.fmt !== 'match' || el.classList.contains('done')) return;
+    touch();
+    var m = B.m, side = el.dataset.side, i = +el.dataset.i;
+    if (!m.sel) { m.sel = el; el.classList.add('sel'); W.SFX.tap(); return; }
+    if (m.sel === el) { el.classList.remove('sel'); m.sel = null; return; }
+    if (m.sel.dataset.side === side) { m.sel.classList.remove('sel'); m.sel = el; el.classList.add('sel'); return; }
+    var a = m.sel; a.classList.remove('sel'); m.sel = null;
+    if (+a.dataset.i === i) {
+      a.classList.add('done'); el.classList.add('done'); m.done++; W.SFX.ok();
+      if (m.done === B.q.pairs.length) { B.state = 'fx'; correct(); }
+    } else {
+      m.wrong++; B.t = Math.max(.6, B.t - 4); W.SFX.no(); [a, el].forEach(function (x) { x.classList.add('shake'); setTimeout(function () { x.classList.remove('shake'); }, 400); }); setHud();
+    }
+  }
+
+  // ------------------------------------------------------------ 정답/오답
+  function markKeys(ok) {
+    var q = B.q; if (!q.keys) return;
+    q.keys.forEach(function (k) {
+      if (ok) { if ((!B.missed[k] || q.retry) && W.addMast(B.g, B.u, k)) B.newMast++; if (q.retry) B.retryFixed = (B.retryFixed || 0) + 1; }
+      else B.missed[k] = 1;
+    });
+  }
+  function correct() {
+    var q = B.q, g = B.g;
+    markKeys(true); B.right++; B.combo++; if (B.combo > B.bestCombo) B.bestCombo = B.combo;
+    B.since++;
+    W.SFX.ok();
+    var tf = Math.max(0, Math.min(1, B.t / B.tmax));
+    var mode = B.mode;
+    if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus' || mode === 'endless') {
+      var dmg = 12 * W.atk(g) * (.8 + .6 * tf);
+      var skill = B.combo % 4 === 0 && B.combo > 0;
+      var tag = '';
+      if (q.fmt === 'match') dmg = 24;
+      if (B.golden) { dmg *= 2; B.gold += 5; }
+      if (skill) { dmg *= W.skillMul(g); tag = '연속기!'; W.SFX.crit(); } else if (tf > .6) { dmg *= 1.1; tag = '빨라요!'; W.SFX.hit(); } else W.SFX.hit();
+      if (B.help) dmg *= 1.15;
+      dmg = Math.round(dmg);
+      B.hp = Math.max(0, B.hp - dmg);
+      var coinGain = mode === 'bonus' ? 2 + Math.min(B.combo, 6) : 1; B.gold += coinGain; if (mode === 'bonus') W.SFX.coin();
+      attackFx(dmg, skill, tag, q);
+      if (abil() === 'heal' && B.since % 5 === 0 && B.hearts < B.maxH) { B.hearts++; fl('♥ +1', 'heal', 22, 55); W.SFX.heal(); }
+      if (q.retry) fl('다시 맞혔어요!', 'praise', 62, 40);
+    } else if (mode === 'serve') {
+      var gg = B.golden ? 8 : (3 + (tf > .5 ? 2 : 0)); B.gold += gg; B.served++; fl('+' + gg, 'gold', 60, 40); W.SFX.coin();
+    } else if (mode === 'rest') { B.gems++; fl('+1 보석', 'gold', 60, 40); W.SFX.coin(); }
+    else if (mode === 'riddle') { B.success++; B.gold += 8; fl('+8', 'gold', 60, 40); W.SFX.coin(); }
+    else if (mode === 'treasure') { fl('열렸다!', 'praise', 60, 40); }
+    setHud();
+    W.later(mode === 'treasure' ? .6 : (q.fmt === 'tiles' ? .9 : 1.05), nextQ);
+  }
+  function wrong(why) {
+    var q = B.q, mode = B.mode;
+    markKeys(false); B.wrong++; B.combo = 0;
+    if (q.item && !q.retry && q.keys && q.keys.length && B.retry.length < 4) B.retry.push({ kind: q.kind0, item: q.item });
+    else if (q.item && q.retry && B.retry.length < 4 && !q.again) B.retry.push({ kind: q.kind0, item: q.item });
+    if (q.fmt === 'choice') { var r = W.$$('#qbody .opt')[q.ans]; if (r) r.classList.add('right'); }
+    W.SFX.no();
+    if (q.fmt === 'tiles' && why === 'time') W.$$('#qbody .slot').forEach(function (s, k) { s.textContent = q.sol[k]; s.classList.add('rev'); });
+    if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus' || mode === 'endless') {
+      var n = B.golden ? 2 : 1;
+      W.later(.55, function () { enemyAttack(n); });
+      W.later(q.fmt === 'tiles' ? 1.9 : 1.6, nextQ);
+    } else if (mode === 'serve') { B.left++; fl('손님이 갔어요', 'bad', 60, 40); W.later(1.2, nextQ); }
+    else if (mode === 'rest') { W.later(1.2, nextQ); }
+    else if (mode === 'riddle') { W.later(1.4, nextQ); }
+    else if (mode === 'treasure') { B.fail = true; W.later(.9, function () { B.over = true; finish({ win: true, stars: 0 }); }); }
+    setHud();
+  }
+  function enemyAttack(n) {
+    if (!B || B.over) return;
+    var arena = $('#arena');
+    $('#enemy').classList.add('atk'); setTimeout(function () { $('#enemy').classList.remove('atk'); }, 500);
+    if (B.run && B.run.charm > 0) { B.run.charm--; fl('방패 부적!', 'praise', 25, 45); W.SFX.heal(); setHud(); return; }
+    B.hearts = Math.max(0, B.hearts - n); B.lost += n;
+    arena.classList.add('hurt'); setTimeout(function () { arena.classList.remove('hurt'); }, 420);
+    $('#hero').classList.add('ouch'); setTimeout(function () { $('#hero').classList.remove('ouch'); }, 500);
+    fl('-' + n + ' ♥', 'bad', 24, 50); W.SFX.hurt(); setHud();
+    if (B.hearts <= 0) { B.state = 'dead'; W.clearLater(); W.later(.9, lose); }
+  }
+  function timeout() {
+    if (B.state !== 'ask') return;
+    B.state = 'fx';
+    var q = B.q;
+    if (q.fmt === 'match') { var left = q.pairs.length - B.m.done; wrong('time'); return; }
+    wrong('time');
+  }
+
+  // ------------------------------------------------------------ 효과
+  function fl(text, cls, x, y) {
+    var d = document.createElement('div'); d.className = 'fl ' + (cls || ''); d.textContent = text; d.style.left = x + '%'; d.style.top = y + '%';
+    $('#fxLayer').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
+  }
+  function banner(t) { var b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  function shake() { var a = $('#arena'); a.classList.add('quake'); setTimeout(function () { a.classList.remove('quake'); }, 500); }
+  function attackFx(dmg, skill, tag, q) {
+    var h = $('#heroBox'); h.classList.add('atk'); setTimeout(function () { h.classList.remove('atk'); }, 420);
+    var s = document.createElement('div'); s.className = 'shot' + (skill ? ' huge' : ''); s.innerHTML = Art.ui('star');
+    $('#fxLayer').appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 700);
+    var e = $('#enemy'); setTimeout(function () { e.classList.add('hit'); setTimeout(function () { e.classList.remove('hit'); }, 350); }, 250);
+    fl('-' + dmg, skill ? 'crit' : 'dmg', 68, 28);
+    var nm = tag ? (skill ? '🔥 ' + (W.KIND[B.g][q.kind] || '연속기') + ' 연속기!' : tag) : '';
+    if (nm) fl(nm, skill ? 'skill' : 'praise', 50, 12);
+    if (B.combo >= 2) { var cc = $('#combo'); cc.textContent = B.combo + '연속!'; cc.classList.remove('pop'); void cc.offsetWidth; cc.classList.add('pop'); }
+  }
+
+  // ------------------------------------------------------------ 표시줄
+  function setHud() {
+    if (!B) return;
+    var h = '';
+    for (var i = 0; i < B.maxH; i++) h += Art.ui(i < B.hearts ? 'heart' : 'heartx');
+    $('#hearts').innerHTML = h;
+    $('#hearts').style.display = (B.mode === 'serve' || B.mode === 'treasure' || B.mode === 'riddle') ? 'none' : '';
+    var run = B.run || { gold: 0, potion: 0, charm: 0 };
+    $('#goldN').textContent = (run.gold || 0) + B.gold;
+    $('#bPotion').innerHTML = Art.ui('potion') + '<b>' + (run.potion || 0) + '</b>';
+    $('#bPotion').classList.toggle('dim', !(run.potion > 0 && B.hearts < B.maxH));
+    $('#bPotion').style.display = (B.mode === 'serve' || B.mode === 'treasure' || B.mode === 'rest' || B.mode === 'riddle') ? 'none' : '';
+    $('#charmN').innerHTML = run.charm > 0 ? Art.ui('shield') + '<b>' + run.charm + '</b>' : '';
+    var showE = B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss' || B.mode === 'bonus' || B.mode === 'endless';
+    $('#eHp').style.width = (showE ? Math.max(0, B.hp / B.max * 100) : 0) + '%';
+    $('#comboChip').textContent = B.combo >= 2 ? B.combo + '연속' : '';
+    $('#comboChip').classList.toggle('on', B.combo >= 2);
+    $('#bComp').classList.toggle('dim', B.hintUsed);
+    var p = B.state === 'ask' ? Math.max(0, B.t / B.tmax) : (B.state === 'fx' ? Math.max(0, B.t / B.tmax) : 1);
+    var tb = $('#timeI'); tb.style.width = (p * 100) + '%'; tb.className = p < .25 ? 'low' : p < .55 ? 'mid' : '';
+  }
+  function usePotion() {
+    if (!B || B.over || !B.run || !(B.run.potion > 0) || B.hearts >= B.maxH || B.state === 'dead' || B.state === 'intro') return;
+    touch(); B.run.potion--; B.hearts = Math.min(B.maxH, B.hearts + 2); fl('♥ +2', 'heal', 22, 55); W.SFX.heal(); setHud();
+  }
+  function useHint() {
+    if (!B || B.state !== 'ask' || B.hintUsed || abil() !== 'hint') return;
+    touch(); var q = B.q; B.hintUsed = true;
+    if (q.fmt === 'choice') {
+      var wr = []; q.opts.forEach(function (o, i) { if (i !== q.ans) wr.push(i); }); wr = sh(wr).slice(0, 2);
+      var bs = W.$$('#qbody .opt'); wr.forEach(function (i) { bs[i].classList.add('gone'); });
+    } else if (q.fmt === 'tiles') {
+      var exp = q.sol[B.pos]; var bs2 = W.$$('#qbody .chip');
+      for (var i = 0; i < B.chips.length; i++) if (!B.chips[i].used && B.chips[i].t === exp) { bs2[i].classList.add('hl'); break; }
+    } else {
+      var m = B.m, cells = W.$$('#qbody .mc:not(.done)');
+      if (cells.length) { var id = cells[0].dataset.i; cells.filter(function (c) { return c.dataset.i === id; }).forEach(function (c) { c.classList.add('hl'); }); }
+    }
+    W.SFX.heal(); setHud();
+  }
+
+  // ------------------------------------------------------------ 끝
+  function win() {
+    if (B.over) return; B.over = true; B.state = 'over';
+    var mode = B.mode, stars = 1, lost = B.lost;
+    if (mode === 'endless') return finish({ win: false, endless: true, wave: B.wave });
+    if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus') { stars = lost <= 1 ? 3 : lost <= 3 ? 2 : 1; if (B.redo > 0) stars = Math.min(stars, 2); }
+    else if (mode === 'serve') stars = B.served >= 6 ? 3 : B.served >= 4 ? 2 : 1;
+    else if (mode === 'rest') stars = B.gems >= 4 ? 3 : B.gems >= 3 ? 2 : 1;
+    else if (mode === 'riddle') stars = B.success >= 3 ? 3 : B.success >= 2 ? 2 : 1;
+    else if (mode === 'treasure') { var f = B.t / B.tmax; stars = f > .5 ? 3 : f > .2 ? 2 : 1; }
+    W.SFX.win();
+    finish({ win: true, stars: stars });
+  }
+  function lose() {
+    if (!B || B.over) return; B.over = true; B.state = 'over'; W.SFX.lose();
+    if (B.mode === 'endless') return finish({ win: false, endless: true, wave: B.wave });
+    finish({ win: false });
+  }
+  function finish(res) {
+    var b = B;
+    res.mode = b.mode; res.gold = b.gold; res.gems = b.gems; res.newMast = b.newMast; res.lost = b.lost; res.redo = b.redo; res.hearts = b.hearts; res.served = b.served;
+    res.best = b.bestCombo; res.right = b.right; res.wrong = b.wrong; res.def = b.def; res.wave = b.wave; res.retryFixed = b.retryFixed || 0; res.leftover = b.retry;
+    res.ename = b.ename; res.egrade = b.g; res.layer = b.layer;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    W.clearLater();
+    var cb = b.onEnd; B = null; $('#qbody').innerHTML = '';
+    if (cb) cb(res);
+  }
+  function quit() { if (B) { B.over = true; B = null; } W.clearLater(); try { speechSynthesis.cancel(); } catch (e) {} }
+
+  // ------------------------------------------------------------ 시간 흐름
+  var paused = false;
+  function pause(on) { if (!B || B.over) return; paused = on; $('#pauseBox').classList.toggle('show', on); if (on) { try { speechSynthesis.cancel(); } catch (e) {} } }
+  function tick(dt) {
+    W.runTasks(dt);
+    if (!B || B.over || paused) return;
+    G.playT += dt;
+    var fighting = B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss' || B.mode === 'bonus' || B.mode === 'endless';
+    if (fighting && (B.state === 'ask' || B.state === 'fx')) {
+      B.idle += dt;
+      // 손을 떼면: 12초 뒤부터 2초마다 하트가 깎여요
+      if (B.idle > 12) { B.idleAcc += dt; if (B.idleAcc >= 2) { B.idleAcc = 0; enemyAttackIdle(); } }
+    }
+    if (B && B.state === 'ask') {
+      B.t -= dt;
+      if (B.t <= 0) timeout();
+      if (W.AUTO !== null && B) autoStep(dt);
+    }
+    if (B) { var p = Math.max(0, B.t / B.tmax); var tb = $('#timeI'); tb.style.width = (B.state === 'ask' ? p * 100 : 100) + '%'; var cl = p < .25 ? 'low' : p < .55 ? 'mid' : ''; if (tb.className !== cl) tb.className = cl; }
+  }
+  function enemyAttackIdle() {
+    if (B.run && B.run.charm > 0) { B.run.charm--; setHud(); return; }
+    B.hearts = Math.max(0, B.hearts - 1); B.lost += 1; fl('-1 ♥ (졸지 마요!)', 'bad', 24, 50); $('#arena').classList.add('hurt'); setTimeout(function () { $('#arena').classList.remove('hurt'); }, 300); W.SFX.hurt(); setHud();
+    if (B.hearts <= 0) { B.state = 'dead'; W.clearLater(); W.later(.9, lose); }
+  }
+
+  // ------------------------------------------------------------ 자동 시험 봇
+  function autoStep(dt) {
+    var mode = W.AUTO; if (mode === 'idle') return;
+    if (B.run && B.run.potion > 0 && B.hearts <= 1 && B.hearts < B.maxH && B.mode !== 'serve') usePotion();
+    B.thinkT += dt;
+    var q = B.q;
+    if (q.fmt === 'choice') {
+      if (B.thinkT < (B.q.speed ? 2.0 : 4.0)) return;
+      var okc = mode === 'bad' ? false : mode === 'mix' ? Math.random() < .8 : true;
+      var i = q.ans; if (!okc) { do { i = Math.floor(Math.random() * 4); } while (i === q.ans); }
+      pickOpt(i);
+    } else if (q.fmt === 'tiles') {
+      if (B.thinkT < (B.pos === 0 ? 3.0 : 1.2)) return; B.thinkT = 0;
+      var exp = q.sol[B.pos], idx = -1;
+      var bad = mode === 'bad' || (mode === 'mix' && Math.random() < .12);
+      for (var k = 0; k < B.chips.length; k++) { if (B.chips[k].used) continue; if (bad ? B.chips[k].t !== exp : B.chips[k].t === exp) { idx = k; break; } }
+      if (idx < 0) for (var k2 = 0; k2 < B.chips.length; k2++) if (!B.chips[k2].used) { idx = k2; break; }
+      if (idx >= 0) tapChip(idx);
+    } else {
+      if (B.thinkT < 2.2) return; B.thinkT = 0;
+      var left = W.$$('#qbody .mc.L:not(.done)')[0]; if (!left) return;
+      var id = left.dataset.i, right = W.$$('#qbody .mc.R:not(.done)').filter(function (c) { return c.dataset.i === id; })[0];
+      if (mode === 'bad') { var other = W.$$('#qbody .mc.R:not(.done)').filter(function (c) { return c.dataset.i !== id; })[0]; tapCell(left); tapCell(other); return; }
+      tapCell(left); tapCell(right);
+    }
+  }
+
+  // ------------------------------------------------------------ 이벤트 연결
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var spk = t.closest && t.closest('[data-say]'); if (spk) { W.say(spk.dataset.say); touch(); return; }
+    if (!B) return;
+    var opt = t.closest('.opt'); if (opt) { pickOpt(+opt.dataset.i); return; }
+    var chip = t.closest('.chip'); if (chip) { tapChip(+chip.dataset.i); return; }
+    var mc = t.closest('.mc'); if (mc) { tapCell(mc); return; }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!B || paused) return;
+    var k = e.key;
+    if (B.q && B.q.fmt === 'choice' && /^[1-4]$/.test(k)) { pickOpt(+k - 1); e.preventDefault(); return; }
+    if (B.q && B.q.fmt === 'tiles' && B.state === 'ask' && B.q.join === '' && /^[a-zA-Z]$/.test(k)) {
+      var exp = B.q.sol[B.pos], lk = k;
+      var idx = -1;
+      for (var i = 0; i < B.chips.length; i++) if (!B.chips[i].used && B.chips[i].t.toLowerCase() === lk.toLowerCase()) { if (B.chips[i].t === exp || idx < 0) idx = i; if (B.chips[i].t === exp) break; }
+      if (idx >= 0) tapChip(idx);
+    }
+    if (k === 'p' || k === 'P') usePotion();
+  });
+  $('#bPotion').onclick = usePotion; $('#bComp').onclick = useHint;
+  $('#bPause').onclick = function () { W.SFX.tap(); pause(true); };
+  $('#pResume').onclick = function () { pause(false); };
+  $('#pSound').onclick = function () { W.toggleSnd(); $('#pSound').textContent = '소리 ' + (W.sndOn() ? '켬' : '끔'); };
+  $('#pQuit').onclick = function () { pause(false); var cb = W.onQuit; quit(); if (cb) cb(); };
+  document.addEventListener('visibilitychange', function () { if (document.hidden && B && !B.over && W.AUTO === null) pause(true); });
+
+  W.battle = { start: start, tick: tick, quit: quit, state: function () { return B; }, pause: pause };
+})();

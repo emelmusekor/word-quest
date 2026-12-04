@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>워드 퀘스트</title>
+<link rel="stylesheet" href="style.css">
+</head><body class="g4">
+<div id="app">
+ <!-- 시작 -->
+ <section id="title" class="screen show">
+  <div class="tbg"></div>
+  <header class="top">
+   <div class="logo"><b>워드</b> 퀘스트</div>
+   <div class="tools"><button id="bCamp" class="pill">캠프</button><button id="bSound" class="ib" aria-label="소리"></button></div>
+  </header>
+  <div class="gradeRow"><button data-g="4" class="gb"><i></i>4학년 · 콩콩 숲 마을</button><button data-g="6" class="gb"><i></i>6학년 · 별빛 우주 정거장</button></div>
+  <div id="unitGrid"></div>
+  <footer class="foot"><span id="clHost"></span><a href="teacher.html">선생님</a><a href="https://emelmusekor.github.io/play/">다른 게임</a></footer>
+ </section>
+ <!-- 모험 지도 -->
+ <section id="map" class="screen">
+  <header class="top">
+   <button id="mBack" class="pill">뒤로</button>
+   <div id="mTitle" class="stt"></div>
+   <div class="stat"><span id="mGold"></span><span id="mPotion"></span><button id="mCamp" class="pill">캠프</button></div>
+  </header>
+  <div id="mBar"></div>
+  <div id="mScroll"><div id="mTrack"></div></div>
+ </section>
+ <!-- 대결 -->
+ <section id="battle" class="screen">
+  <div id="arena">
+   <div id="arenaBg"></div>
+   <div id="topbar"><button id="bPause" class="ib" aria-label="멈춤"></button><div id="nodeTag"></div><div id="goldChip"><i class="gi"></i><b id="goldN">0</b></div></div>
+   <div id="enemyBox"><div id="eName"></div><div id="eBar"><i id="eHp"></i></div><div id="enemy" class="enemy"></div></div>
+   <div id="heroBox"><div id="comp"></div><div id="hero"></div></div>
+   <div id="fxLayer"></div><div id="banner"></div><div id="combo"></div>
+  </div>
+  <div id="side">
+   <div id="timebar"><i id="timeI"></i></div>
+   <div id="qpanel"><div id="qhead"></div><div id="qbody"></div></div>
+   <div id="bottom"><div id="hearts"></div><span id="charmN"></span><span id="comboChip"></span><span class="sp"></span><button id="bComp" class="ib2" aria-label="동료 도움"></button><button id="bPotion" class="ib2" aria-label="물약"></button></div>
+  </div>
+  <div id="pauseBox" class="ov"><div class="card"><h2>멈춤</h2><button id="pResume" class="big">계속</button><button id="pSound" class="pill"></button><button id="pQuit" class="pill">나가기</button></div></div>
+ </section>
+ <!-- 캠프 -->
+ <section id="camp" class="screen">
+  <header class="top"><button id="cBack" class="pill">뒤로</button><div class="stt">캠프</div><div class="stat"><span id="cGem"></span></div></header>
+  <div class="gradeRow tabs"><button data-t="up" class="gb on">강화</button><button data-t="co" class="gb">동료</button><button data-t="dr" class="gb">꾸미기</button><button data-t="dx" class="gb">도감</button></div>
+  <div id="campBody"></div>
+ </section>
+ <div id="sheet" class="ov"><div class="card" id="sheetCard"></div></div>
+ <div id="result" class="ov"><div class="card" id="resCard"></div></div>
+</div>
+<script src="classlink-config.js"></script>
+<script src="classlink.js" data-game="wq"></script>
+<script src="content.js"></script>
+<script src="qgen.js"></script>
+<script src="art.js"></script>
+<script src="core.js"></script>
+<script src="battle.js"></script>
+<script src="screens.js"></script>
+</body></html>
