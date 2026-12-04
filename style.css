@@ -285,3 +285,12 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
 .enemy.huge.charge{animation:chgH .35s ease-in-out infinite}
 @keyframes chgH{0%,100%{transform:scale(1.18) translateX(-4px)}50%{transform:scale(1.18) translateX(4px)}}
 .qtag.hot{background:#e0314a}
+#eTrait{min-height:0;margin:3px 0 0;font-size:13px;font-weight:800;color:#fff;border-radius:99px;padding:0 9px;display:none;white-space:nowrap}
+#eTrait.on{display:block;line-height:20px;background:rgba(40,60,110,.82)}
+#eTrait.leech{background:rgba(70,100,40,.85)}
+#eTrait.rage{background:rgba(90,40,40,.7)}
+#eTrait.rage.act{background:#d12a2a;animation:chg .6s ease-in-out infinite}
+.enemy.t-armor{filter:drop-shadow(0 0 7px #7cc8ff) drop-shadow(0 0 2px #bfe6ff)}
+.enemy.t-leech{filter:drop-shadow(0 0 7px #9be15d)}
+.enemy.t-rage{filter:drop-shadow(0 0 10px #ff5a2a) saturate(1.3)}
+.enemy.charge{filter:drop-shadow(0 0 14px #ff2a3c) drop-shadow(0 0 4px #ff2a3c)}

@@ -47,6 +47,27 @@
     B.state = 'intro';
     W.later(AUTO_FAST() ? .3 : 1.1, nextQ);
   }
+  // 몬스터 성질: 단단함(빨리 맞혀야 뚫림) · 흡혈(틀리면 회복) · 분노(화나면 강타가 잦음)
+  var TR_MON = ['', 'armor', 'leech', 'rage', 'armor', 'leech', 'rage', 'armor', 'leech', 'rage'];
+  var TR_TXT = { armor: ['단단해요', '빨리 맞혀 뚫어요!'], leech: ['틀리면 회복', '틀리면 회복해요!'], rage: ['화나면 강해요', '화났다! 강타 조심!'] };
+  function traitNow() {
+    if (!B || B.def.easy) return '';
+    var m = B.mode, ph = Math.max(0, B.phase);
+    if (m === 'boss') return ['armor', 'leech', 'rage'][ph] || '';
+    if (m === 'mid') return ['armor', 'rage'][ph] || '';
+    if (m !== 'battle') return '';
+    return TR_MON[B.mon != null ? B.mon : 0] || '';
+  }
+  function rageOn() { return B.tr === 'rage' && (B.mode !== 'battle' || B.hp <= B.max * .5); }
+  function updateTrait() {
+    var tr = traitNow(), e = $('#enemy'), chip = $('#eTrait');
+    B.tr = tr;
+    var on = tr === 'rage' ? rageOn() : !!tr;
+    e.classList.toggle('t-armor', tr === 'armor'); e.classList.toggle('t-leech', tr === 'leech'); e.classList.toggle('t-rage', tr === 'rage' && on);
+    if (chip) { chip.textContent = tr ? TR_TXT[tr][0] : ''; chip.className = tr ? 'on ' + tr + (on ? ' act' : '') : ''; }
+    var key = tr + (on ? '1' : '0');
+    if (tr && on && B.trShown !== key) { B.trShown = key; W.later(.35, function () { if (B && !B.over) { fl(TR_TXT[tr][1], tr === 'armor' ? 'praise' : 'bad', 60, 14); } }); }
+  }
   function AUTO_FAST() { return W.AUTO !== null; }
 
   function buildArena() {
@@ -186,10 +207,10 @@
     if (B.mode === 'bonus') B.golden = false;
     else if (!B.golden && fighting && B.mode === 'battle' && !B.def.easy && !B.goldSeen && B.qi === 6 && !q.speed && B.N >= 10) B.golden = true;
     if (B.golden) B.goldSeen = 1;
-    B.strike = false; $('#enemy').classList.remove('charge');
+    B.strike = false; $('#enemy').classList.remove('charge'); updateTrait();
     if (fighting && B.mode !== 'bonus' && !B.def.easy && !B.golden && !q.speed && q.fmt !== 'match' && B.qi >= 3) {
       B.sinceStrike++;
-      if (B.sinceStrike >= (B.phases > 1 ? 3 : 4) && Math.random() < .7) { B.strike = true; B.sinceStrike = 0; }
+      if (B.sinceStrike >= (rageOn() ? 2 : B.phases > 1 ? 3 : 4) && (rageOn() || Math.random() < .7)) { B.strike = true; B.sinceStrike = 0; }
     }
     B.tmax = B.t = timeFor(q);
     B.state = 'ask'; B.thinkT = 0;
@@ -300,7 +321,8 @@
       var tag = '';
       if (q.fmt === 'match') dmg = 24;
       if (B.golden) { dmg *= 2; B.gold += 5; }
-      if (B.strike) { dmg *= 1.5; tag = '막았다!'; W.SFX.crit(); $('#enemy').classList.remove('charge'); }
+      if (B.strike) { dmg *= rageOn() ? 1.8 : 1.5; tag = '막았다!'; W.SFX.crit(); $('#enemy').classList.remove('charge'); }
+      else if (B.tr === 'armor' && q.fmt === 'choice' && !B.golden && !q.speed) { if (tf > .55) { dmg *= 1.25; tag = '관통!'; W.SFX.crit(); } else { dmg *= .65; tag = '딱딱해요'; W.SFX.hit(); } }
       else if (tf > .6) { dmg *= 1.1; tag = '빨라요!'; W.SFX.hit(); } else W.SFX.hit();
       var skill = false;
       if (B.charge < 4) { B.charge++; if (B.charge === 4) { W.later(.5, function () { if (B) { fl('기술 준비!', 'skill', 50, 14); W.SFX.heal(); } }); } skillUI(); }
@@ -329,6 +351,7 @@
     if (q.fmt === 'tiles' && why === 'time') W.$$('#qbody .slot').forEach(function (s, k) { s.textContent = q.sol[k]; s.classList.add('rev'); });
     if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus' || mode === 'endless') {
       var n = (B.golden || B.strike) ? 2 : 1;
+      if (B.tr === 'leech' && B.hp > 0 && B.mode !== 'bonus') { var lh = Math.round(B.max * .12); B.hp = Math.min(B.max, B.hp + lh); fl('+' + lh + ' 회복', 'bad', 68, 28); }
       W.later(.4, function () { enemyAttack(n); });
       W.later(q.fmt === 'tiles' ? 1.7 : 1.35, nextQ);
     } else if (mode === 'serve') { B.left++; fl('손님이 갔어요', 'bad', 60, 40); W.later(1.2, nextQ); }
