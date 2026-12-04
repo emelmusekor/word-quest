@@ -396,8 +396,15 @@
   function fl(text, cls, x, y) {
     // 같은 자리에 떠 있는 글자가 있으면 그 위로 쌓아 겹쳐 읽기 어렵지 않게
     var now = Date.now(); flLive = flLive.filter(function (o) { return now - o.t < 1200; });
-    for (var gi = 0; gi < 4; gi++) { var hit = flLive.filter(function (o) { return Math.abs(o.y - y) < 12 && Math.abs(o.x - x) < 34; })[0]; if (!hit) break; y = Math.max(10, hit.y - 11); }
-    flLive.push({ t: now, x: x, y: y });
+    var cand = [[0, 0], [0, 12], [-26, 0], [26, 0], [0, -12], [-26, 12], [26, 12], [0, 24], [-26, 24], [26, 24], [-26, -12], [26, -12], [0, 36], [-26, 36], [26, 36]];
+    var ww = String(text).length * (cls === 'crit' ? 5.2 : 3.6) + 4, bx = x, by = y, bn = 99;
+    for (var ci = 0; ci < cand.length && bn > 0; ci++) {
+      var cx = Math.max(ww / 2 + 3, Math.min(97 - ww / 2, x + cand[ci][0])), cy = Math.max(10, Math.min(42, y + cand[ci][1]));
+      var nn = flLive.filter(function (o) { return Math.abs(o.y - cy) < 11 && Math.abs(o.x - cx) < (o.w + ww) / 2; }).length;
+      if (nn < bn) { bn = nn; bx = cx; by = cy; }
+    }
+    x = bx; y = by;
+    flLive.push({ t: now, x: x, y: y, w: ww });
     var d = document.createElement('div'); d.className = 'fl ' + (cls || ''); d.textContent = text; d.style.left = x + '%'; d.style.top = y + '%';
     $('#fxLayer').appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
   }
