@@ -262,12 +262,21 @@
 
   // ------------------------------------------------------------ 입력
   function touch() { if (B) { B.idle = 0; B.idleAcc = 0; } }
+  // 답한 뒤 영어를 온전히 보여 줘요(듣기·빈칸·철자·이상한 문장 — 읽고 소리와 이어지게)
+  function revealAns() {
+    var q = B.q, h = q.head || {}, full = h.full || (h.ear ? h.fb : ''); if (!full) return;
+    var qh = document.querySelector('#qhead .qh'); if (!qh) return;
+    var big = qh.querySelector('.qbig'); if (!big) { big = document.createElement('div'); qh.appendChild(big); }
+    big.className = 'qbig rv' + (full.length > 34 ? ' xs' : full.length > 20 ? ' sm' : ''); big.textContent = full;
+    var sub = qh.querySelector('.qsub'); if (sub && h.fsub) sub.textContent = h.fsub;
+  }
   function pickOpt(i) {
     if (!B || B.state !== 'ask' || B.q.fmt !== 'choice') return;
     touch();
     var q = B.q, btns = W.$$('#qbody .opt');
     if (btns[i] && btns[i].classList.contains('gone')) return;
     B.state = 'fx';
+    revealAns();
     if (i === q.ans) { btns[i].classList.add('right'); correct(); }
     else { btns[i].classList.add('wrong'); btns[q.ans].classList.add('right'); wrong('wrong'); }
   }

@@ -59,7 +59,7 @@
 
     def('meanW', W, function () { return true; }, function (w, g, u) {
       var c = wc(g, u, w);
-      if (R() < .5) return ch('meanW', { big: w.en, emoji: w.emoji, spk: w.en }, build({ t: w.ko }, c.map(function (x) { return { t: x.ko }; }), 3), ['w:' + w.en]);
+      if (R() < .5) return ch('meanW', { big: w.en, spk: w.en }, build({ t: w.ko }, c.map(function (x) { return { t: x.ko }; }), 3), ['w:' + w.en]);
       return ch('meanW', { big: w.ko, emoji: w.emoji }, build({ t: w.en }, c.map(function (x) { return { t: x.en }; }), 3), ['w:' + w.en]);
     });
     def('pic', W, function (w) { return !!w.emoji; }, function (w, g, u) {
@@ -80,12 +80,14 @@
       var f = w.en[0].toLowerCase(), pool = 'abcdefghijklmnoprstuwy'.split('').filter(function (x) { return x !== f; });
       var o = [f].concat(sh(pool).slice(0, 3)).map(function (x) { return { t: x }; });
       var b = build({ t: f }, o, 3);
-      return ch('init', { emoji: w.emoji, sub: w.ko, big: '_' + w.en.slice(1), spk: w.en }, b, ['w:' + w.en]);
+      return ch('init', { emoji: w.emoji, sub: w.ko, big: '_' + w.en.slice(1), spk: w.en, full: w.en }, b, ['w:' + w.en]);
     });
     def('fake', W, function (w) { return LET.test(w.en) && w.en.length >= 5 && !!fakeOf(w.en); }, function (w, g, u) {
       var f = fakeOf(w.en);
-      var c = wc(g, u, w).filter(function (x) { return LET.test(x.en); });
-      return ch('fake', { emoji: '🕵️', big: '', sub: '틀린 철자!' }, (function () {
+      var up = /^[A-Z]/.test(w.en), c = wc(g, u, w).filter(function (x) { return LET.test(x.en) && /^[A-Z]/.test(x.en) === up; });
+      // 길이가 비슷한 낱말을 앞에 둬요(틀린 철자만 길이가 같아 눈에 띄지 않게)
+      c.sort(function (a, b) { return Math.abs(a.en.length - f.length) - Math.abs(b.en.length - f.length) + (R() - .5) * 2.5; });
+      return ch('fake', { emoji: '🕵️', big: '', sub: '틀린 철자!', full: w.en, fsub: '맞는 철자' }, (function () {
         var b = build({ t: f }, c.map(function (x) { return { t: x.en }; }), 3);
         return b;
       })(), ['w:' + w.en]);
@@ -126,7 +128,7 @@
       cands.sort(function (a, b) { return Math.abs(a.length - tg.length) - Math.abs(b.length - tg.length) + (R() - .5) * 3; });
       var b = build({ t: tg }, cands.map(function (x) { return { t: fix(x) }; }), 3);
       var shown = t.map(function (x, k) { return k === i ? '＿＿＿' + x.slice(core(x).length) : x; }).join(' ');
-      return ch('blank', { big: shown, sub: s.ko, spk: null }, b, ['s:' + s.en]);
+      return ch('blank', { big: shown, sub: s.ko, spk: null, full: s.en }, b, ['s:' + s.en]);
     });
     def('wrongS', S, function (s) { var n = toks(s.en).length; return n >= 3 && n <= 9 && !!wrongOf(s.en); }, function (s, g, u) {
       var bad = wrongOf(s.en), c = sc(g, u, s).filter(function (x) { return toks(x.en).length >= 3; });
@@ -134,7 +136,7 @@
       var endc = bad.slice(-1), same = c.filter(function (x) { return x.en.slice(-1) === endc; });
       if (same.length >= 3) c = same;
       var b = build({ t: bad }, c.map(function (x) { return { t: x.en }; }), 3);
-      return ch('wrongS', { emoji: '🕵️', big: '', sub: '말이 이상한 문장!' }, b, ['s:' + s.en]);
+      return ch('wrongS', { emoji: '🕵️', big: '', sub: '말이 이상한 문장!', full: s.en, fsub: '맞는 문장' }, b, ['s:' + s.en]);
     });
     var allS = {}; Object.keys(C).forEach(function (g) { C[g].forEach(function (u) { u.sentences.forEach(function (s) { allS[s.en] = 1; }); }); });
     function wrongOf(en) {
