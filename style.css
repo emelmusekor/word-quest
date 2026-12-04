@@ -267,3 +267,21 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
 .hatb{background:var(--card);border-radius:14px;border:3px solid var(--line);padding:8px 12px;font-weight:900;min-height:44px;color:var(--ink)}
 .hatb.on{border-color:var(--acc2);background:#d8fbf5;color:#12391f}.hatb.lock{opacity:.5}.hatb em{font-style:normal;color:var(--hot);margin-left:4px;font-size:12px}
 .cols{display:flex;gap:10px}.colb{width:44px;height:44px;border-radius:50%;border:4px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}.colb.on{border-color:#2a2340}
+
+/* 기술 고르기·강타 막기 */
+#skillBar{position:absolute;left:56%;bottom:6px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px}
+#skPips{display:flex;gap:5px;align-items:center;background:rgba(0,0,0,.35);border-radius:12px;padding:5px 8px}
+#skPips i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.28)}
+#skPips i.on{background:#ffd84a;box-shadow:0 0 6px #ffd84a}
+#skPips em{font-style:normal;color:#bfeaff;font-weight:900;font-size:14px;margin-left:4px}
+#skillBar .skb{display:none;width:64px;height:60px;border-radius:16px;border:3px solid #fff;background:#ff8f1f;font-size:26px;line-height:1;padding:0;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.35);animation:skp .8s ease-in-out infinite}
+#skillBar .skb b{font-size:13px;color:#fff;font-weight:900;margin-top:1px}
+#skillBar .skb[data-sk=heal]{background:#2fb86b}#skillBar .skb[data-sk=ice]{background:#3d8fe0}
+#skillBar .skb.dim{opacity:.4;animation:none}
+#skillBar.ready .skb{display:flex}#skillBar.ready #skPips{display:none}
+@keyframes skp{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.enemy.charge{animation:chg .35s ease-in-out infinite;filter:drop-shadow(0 0 14px #ff2a3c) drop-shadow(0 0 4px #ff2a3c)}
+@keyframes chg{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+.enemy.huge.charge{animation:chgH .35s ease-in-out infinite}
+@keyframes chgH{0%,100%{transform:scale(1.18) translateX(-4px)}50%{transform:scale(1.18) translateX(4px)}}
+.qtag.hot{background:#e0314a}
