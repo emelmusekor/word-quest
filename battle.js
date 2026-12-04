@@ -6,6 +6,7 @@
   var ABIL = { bunny: 'heal', robot: 'heal', squirrel: 'hint', alien: 'hint', owl: 'time', comet: 'time', dragon: 'fire', moon: 'fire' };
   var SPEED_SUB = { 4: ['meanW', 'pic', 'listenW'], 6: ['meanS', 'qa', 'meanW'] };
   var seen = {};
+  var RECENT = [], recentFor = '';
   W.seenKinds = seen;
 
   function sh(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -15,6 +16,7 @@
 
   // ------------------------------------------------------------ 시작
   function start(o) {
+    if (recentFor !== o.g + '-' + o.u) { RECENT = []; recentFor = o.g + '-' + o.u; }
     var g = o.g, u = o.u, def = o.def, mode = o.mode || (def.t === 'mid' || def.t === 'boss' || def.t === 'bonus' ? def.t : def.t);
     var hard = !!def.hard, help = (o.redo || 0) >= 2 ? 1 : 0;
     var bossy = def.t === 'mid' || def.t === 'boss';
@@ -26,12 +28,11 @@
       phase: -1, phases: def.t === 'boss' ? 3 : def.t === 'mid' ? 2 : 1, wave: 0, healN: 0, mon: o.mon, bossIdx: o.bossIdx || 0, since: 0
     };
     var run = o.run;
-    B.hearts = Math.min(W.maxHearts(g), (run ? run.hearts : W.maxHearts(g)));
-    if (mode === 'rest') { B.hearts = W.maxHearts(g); if (run) { run.potion = Math.min(3, (run.potion || 0) + 1); } }
-    if (o.fresh || o.redo) B.hearts = W.maxHearts(g);
-    B.maxH = W.maxHearts(g);
-    if (g === 4 && (def.t === 'battle' || def.t === 'mid' || def.t === 'boss' || def.t === 'bonus')) B.N = Math.round(B.N * 1.12);
-    var hpN = B.N * 16 * (hard ? 1.15 : 1) * (help ? .8 : 1);
+    B.maxH = W.maxHearts(g) + (help ? 2 : 0);
+    B.hearts = Math.min(B.maxH, (run ? run.hearts : B.maxH));
+    if (mode === 'rest') { B.hearts = B.maxH; if (run) { run.potion = Math.min(3, (run.potion || 0) + 1); } }
+    if (o.fresh || o.redo) B.hearts = B.maxH;
+    var hpN = B.N * 16 * (hard ? 1.12 : 1) * (help ? .75 : (o.redo || 0) === 1 ? .9 : 1);
     if (mode === 'endless') { hpN = 8 * 16; B.N = 8; }
     B.max = B.hp = hpN;
     if (mode === 'rest' && run) { B.retry = (run.missed || []).slice(0, 4); run.missed = []; }
@@ -89,8 +90,25 @@
       if (!list.length) list = QG.pool(src, g, u, false).filter(function (it) { return QG.ok(kind, it, g); });
       bag = B.bags[kind] = sh(list);
     }
-    return bag.pop();
+    // 같은 낱말·문장이 가까이서 또 나오지 않게: 최근에 낸 것과 가장 먼 것을 골라요
+    var bi = bag.length - 1, best = -1;
+    for (var j = bag.length - 1; j >= 0 && best < 99; j--) {
+      var at = recentAt(itemKey(bag[j])); if (at > best) { best = at; bi = j; }
+    }
+    var it = bag.splice(bi, 1)[0]; noteRecent(it); return it;
   }
+  // 조각 글자: 대문자·마침표로 자리를 알아채지 못하게 보여 주고, 놓이면 제 모습으로 바뀌어요
+  function nz(x) { return String(x).replace(/[.,?!]+$/, '').toLowerCase(); }
+  function same(a, b) { return nz(a) === nz(b); }
+  function dispTile(q, t) {
+    if (q.join === '') return t.toLowerCase();
+    var d = t.replace(/[.,?!]+$/, '');
+    if (t === q.sol[0] && !/^I($|')/.test(d)) d = d.charAt(0).toLowerCase() + d.slice(1);
+    return d;
+  }
+  function itemKey(it) { return it ? (it.en || it.q || '') : ''; }
+  function recentAt(k) { var i = RECENT.indexOf(k); return i < 0 ? 99 : RECENT.length - 1 - i; }
+  function noteRecent(it) { var k = itemKey(it); if (!k) return; var i = RECENT.indexOf(k); if (i >= 0) RECENT.splice(i, 1); RECENT.push(k); if (RECENT.length > 8) RECENT.shift(); }
   function curKinds() {
     var ks = B.kinds, ph = B.phases;
     if (B.mode === 'endless') { var all = Object.keys(W.KIND[B.g]).filter(function (k) { return k.indexOf('match') !== 0 && k !== 'speed'; }); return all; }
@@ -102,7 +120,7 @@
     var g = B.g, u = B.u, kind, item, q;
     if (B.mode === 'treasure') { kind = B.kinds[0]; q = QG.make(kind, g, u, null); q.t0 = kind; return q; }
     if (B.retry.length && (B.qi % 3 === 2 || B.mode === 'rest') && B.mode !== 'riddle') {
-      var r = B.retry.shift(); q = QG.make(r.kind, g, u, r.item); q.retry = true; q.item = r.item; q.kind0 = r.kind; return q;
+      var r = B.retry.shift(); q = QG.make(r.kind, g, u, r.item); q.retry = true; q.rn = (r.n || 0) + 1; q.item = r.item; q.kind0 = r.kind; noteRecent(r.item); return q;
     }
     var ks = curKinds();
     kind = ks[B.kindI++ % ks.length];
@@ -118,9 +136,9 @@
   }
   function addDecoy(q) {
     if (q.fmt !== 'tiles') return;
-    var g = B.g, cand = [];
-    if (q.join === '') { cand = 'abcdefghijklmnoprstuwy'.split('').filter(function (x) { return q.sol.indexOf(x) < 0; }); }
-    else { W.C['g' + g].forEach(function (x, i) { if (i !== B.u - 1) x.sentences.forEach(function (s) { s.en.split(' ').forEach(function (t) { if (q.sol.indexOf(t) < 0 && /^[A-Za-z]{3,}[.?!]?$/.test(t)) cand.push(t); }); }); }); }
+    var g = B.g, cand = [], have = q.sol.map(nz);
+    if (q.join === '') { cand = 'abcdefghijklmnoprstuwy'.split('').filter(function (x) { return have.indexOf(x) < 0; }); }
+    else { W.C['g' + g].forEach(function (x, i) { if (i !== B.u - 1) x.sentences.forEach(function (s) { s.en.split(' ').forEach(function (t, ti) { if (have.indexOf(nz(t)) < 0 && /^[A-Za-z]{3,}[.?!]?$/.test(t)) cand.push(ti === 0 ? t.charAt(0).toLowerCase() + t.slice(1) : t); }); }); }); }
     if (!cand.length) return;
     var d = cand[Math.floor(Math.random() * cand.length)];
     if (q.join !== '' && !/[.?!]$/.test(d) === false) d = d.replace(/[.?!]$/, '');
@@ -128,10 +146,10 @@
   }
   function timeFor(q) {
     var g = B.g, t;
-    if (q.fmt === 'choice') t = g === 4 ? 10 : 8.5;
+    if (q.fmt === 'choice') t = g === 4 ? 11 : 10;
     else if (q.fmt === 'tiles') t = (g === 4 ? 9 : 8) + q.sol.length * (q.join === '' ? 1.5 : 2.6) + (q.kind === 'dict' ? 3 : 0);
     else t = g === 4 ? 42 : 38;
-    if (q.speed && q.fmt === 'choice') t = g === 4 ? 5.5 : 4.5;
+    if (q.speed && q.fmt === 'choice') t = g === 4 ? 7 : 6.5;
     if (B.mode === 'riddle') t = 32;
     if (B.mode === 'rest') t = 14;
     if (B.mode === 'serve') t = g === 4 ? 9 : 8;
@@ -165,6 +183,8 @@
     var gp = B.hard ? .2 : .12;
     B.golden = fighting && B.mode !== 'bonus' && B.qi > 2 && !q.speed && Math.random() < gp && !(B.def.easy);
     if (B.mode === 'bonus') B.golden = false;
+    else if (!B.golden && fighting && B.mode === 'battle' && !B.def.easy && !B.goldSeen && B.qi === 6 && !q.speed && B.N >= 10) B.golden = true;
+    if (B.golden) B.goldSeen = 1;
     B.tmax = B.t = timeFor(q);
     B.state = 'ask'; B.thinkT = 0;
     showQ();
@@ -180,11 +200,11 @@
     if (B.mode === 'riddle') label = '수수께끼 ' + B.qi + '/' + B.N;
     var s = '<div class="qtag' + (B.golden ? ' gold' : '') + '">' + esc(label) + (q.retry ? ' · 다시!' : '') + (B.golden ? ' · 황금 문제 ✨' : '') + '</div>';
     if (q.fmt !== 'match') {
-      var ear = h.ear && W.ttsOK(), txt = h.big || '';
-      if (h.ear && !W.ttsOK()) txt = h.fb || '';
+      var ear = h.ear && W.ttsOK() && !W.noEar, txt = h.big || '';
+      if (h.ear && !ear) txt = h.fb || '';
       s += '<div class="qh">';
       if (h.emoji) s += '<div class="qe">' + h.emoji + '</div>';
-      if (ear) s += '<button class="spk lg" data-say="' + esc(h.spk) + '" aria-label="다시 듣기">' + Art.ui('speaker') + '<span>다시 듣기</span></button>';
+      if (ear) s += '<button class="spk lg" data-say="' + esc(h.spk) + '" aria-label="다시 듣기">' + Art.ui('speaker') + '<span>다시 듣기</span></button><button class="nosnd">소리가 안 나요</button>';
       else if (h.spk && W.ttsOK()) s += '<button class="spk" data-say="' + esc(h.spk) + '" aria-label="듣기">' + Art.ui('speaker') + '</button>';
       if (txt) s += '<div class="qbig' + (txt.length > 34 ? ' xs' : txt.length > 20 ? ' sm' : '') + '">' + esc(txt) + '</div>';
       if (h.sub) s += '<div class="qsub">' + esc(h.sub) + '</div>';
@@ -198,8 +218,8 @@
         return '<button class="opt" data-i="' + i + '"><b class="no">' + (i + 1) + '</b>' + (o.e ? '<span class="oe">' + o.e + '</span>' : '') + (o.t ? '<span class="ot">' + esc(o.t) + '</span>' : '') + '</button>';
       }).join('') + '</div>';
     } else if (q.fmt === 'tiles') {
-      B.chips = q.tiles.map(function (t) { return { t: t, used: false }; });
-      body = '<div class="slots' + (q.join === '' ? ' letters' : '') + '">' + q.sol.map(function () { return '<i class="slot"></i>'; }).join('') + '</div><div class="pool' + (q.join === '' ? ' letters' : '') + '">' + B.chips.map(function (c, i) { return '<button class="chip" data-i="' + i + '">' + esc(c.t) + '</button>'; }).join('') + '</div>';
+      B.chips = q.tiles.map(function (t) { return { t: t, d: dispTile(q, t), used: false }; });
+      body = '<div class="slots' + (q.join === '' ? ' letters' : '') + '">' + q.sol.map(function () { return '<i class="slot"></i>'; }).join('') + '</div><div class="pool' + (q.join === '' ? ' letters' : '') + '">' + B.chips.map(function (c, i) { return '<button class="chip" data-i="' + i + '">' + esc(c.d) + '</button>'; }).join('') + '</div>';
     } else {
       var L = sh(q.pairs.map(function (p, i) { return { t: p[0], i: i }; })), R = sh(q.pairs.map(function (p, i) { return { t: p[1], i: i }; }));
       B.m = { sel: null, done: 0, wrong: 0 };
@@ -229,8 +249,8 @@
     var q = B.q, c = B.chips[i]; if (!c || c.used) return;
     var btns = W.$$('#qbody .chip'), slots = W.$$('#qbody .slot');
     var exp = q.sol[B.pos];
-    if (c.t === exp) {
-      c.used = true; btns[i].classList.add('used'); btns[i].classList.remove('hl'); slots[B.pos].textContent = c.t; slots[B.pos].classList.add('on'); B.pos++; W.SFX.tap();
+    if (same(c.t, exp)) {
+      c.used = true; btns[i].classList.add('used'); btns[i].classList.remove('hl'); slots[B.pos].textContent = exp; slots[B.pos].classList.add('on'); B.pos++; W.SFX.tap();
       if (B.pos === q.sol.length) { B.state = 'fx'; correct(); }
     } else {
       B.tw++; B.combo = 0; B.t = Math.max(.6, B.t - 2.5); btns[i].classList.add('shake'); setTimeout(function () { btns[i].classList.remove('shake'); }, 400); W.SFX.no(); setHud();
@@ -274,7 +294,7 @@
       var tag = '';
       if (q.fmt === 'match') dmg = 24;
       if (B.golden) { dmg *= 2; B.gold += 5; }
-      if (skill) { dmg *= W.skillMul(g); tag = '연속기!'; W.SFX.crit(); } else if (tf > .6) { dmg *= 1.1; tag = '빨라요!'; W.SFX.hit(); } else W.SFX.hit();
+      if (skill) { dmg *= W.skillMul(g); tag = '연속기!'; W.SFX.crit(); if (B.hearts < B.maxH && mode !== 'bonus') { B.hearts++; W.later(.5, function () { if (B) fl('♥ +1', 'heal', 22, 55); }); } } else if (tf > .6) { dmg *= 1.1; tag = '빨라요!'; W.SFX.hit(); } else W.SFX.hit();
       if (B.help) dmg *= 1.15;
       dmg = Math.round(dmg);
       B.hp = Math.max(0, B.hp - dmg);
@@ -288,20 +308,20 @@
     else if (mode === 'riddle') { B.success++; B.gold += 8; fl('+8', 'gold', 60, 40); W.SFX.coin(); }
     else if (mode === 'treasure') { fl('열렸다!', 'praise', 60, 40); }
     setHud();
-    W.later(mode === 'treasure' ? .6 : (q.fmt === 'tiles' ? .9 : 1.05), nextQ);
+    W.later(mode === 'treasure' ? .6 : (q.fmt === 'tiles' ? .8 : .85), nextQ);
   }
   function wrong(why) {
     var q = B.q, mode = B.mode;
     markKeys(false); B.wrong++; B.combo = 0;
     if (q.item && !q.retry && q.keys && q.keys.length && B.retry.length < 4) B.retry.push({ kind: q.kind0, item: q.item });
-    else if (q.item && q.retry && B.retry.length < 4 && !q.again) B.retry.push({ kind: q.kind0, item: q.item });
+    else if (q.item && q.retry && B.retry.length < 4 && q.rn < 2) B.retry.push({ kind: q.kind0, item: q.item, n: q.rn });
     if (q.fmt === 'choice') { var r = W.$$('#qbody .opt')[q.ans]; if (r) r.classList.add('right'); }
     W.SFX.no();
     if (q.fmt === 'tiles' && why === 'time') W.$$('#qbody .slot').forEach(function (s, k) { s.textContent = q.sol[k]; s.classList.add('rev'); });
     if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus' || mode === 'endless') {
       var n = B.golden ? 2 : 1;
-      W.later(.55, function () { enemyAttack(n); });
-      W.later(q.fmt === 'tiles' ? 1.9 : 1.6, nextQ);
+      W.later(.4, function () { enemyAttack(n); });
+      W.later(q.fmt === 'tiles' ? 1.7 : 1.35, nextQ);
     } else if (mode === 'serve') { B.left++; fl('손님이 갔어요', 'bad', 60, 40); W.later(1.2, nextQ); }
     else if (mode === 'rest') { W.later(1.2, nextQ); }
     else if (mode === 'riddle') { W.later(1.4, nextQ); }
@@ -378,7 +398,7 @@
       var bs = W.$$('#qbody .opt'); wr.forEach(function (i) { bs[i].classList.add('gone'); });
     } else if (q.fmt === 'tiles') {
       var exp = q.sol[B.pos]; var bs2 = W.$$('#qbody .chip');
-      for (var i = 0; i < B.chips.length; i++) if (!B.chips[i].used && B.chips[i].t === exp) { bs2[i].classList.add('hl'); break; }
+      for (var i = 0; i < B.chips.length; i++) if (!B.chips[i].used && same(B.chips[i].t, exp)) { bs2[i].classList.add('hl'); break; }
     } else {
       var m = B.m, cells = W.$$('#qbody .mc:not(.done)');
       if (cells.length) { var id = cells[0].dataset.i; cells.filter(function (c) { return c.dataset.i === id; }).forEach(function (c) { c.classList.add('hl'); }); }
@@ -426,8 +446,8 @@
     var fighting = B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss' || B.mode === 'bonus' || B.mode === 'endless';
     if (fighting && (B.state === 'ask' || B.state === 'fx')) {
       B.idle += dt;
-      // 손을 떼면: 12초 뒤부터 2초마다 하트가 깎여요
-      if (B.idle > 12) { B.idleAcc += dt; if (B.idleAcc >= 2) { B.idleAcc = 0; enemyAttackIdle(); } }
+      // 손을 떼면: 10초 뒤부터 1.5초마다 하트가 깎여요
+      if (B.idle > 10) { B.idleAcc += dt; if (B.idleAcc >= 1.5) { B.idleAcc = 0; enemyAttackIdle(); } }
     }
     if (B && B.state === 'ask') {
       B.t -= dt;
@@ -443,28 +463,31 @@
   }
 
   // ------------------------------------------------------------ 자동 시험 봇
+  function rnd(a, b) { return a + Math.random() * (b - a); }
   function autoStep(dt) {
     var mode = W.AUTO; if (mode === 'idle') return;
     if (B.run && B.run.potion > 0 && B.hearts <= 1 && B.hearts < B.maxH && B.mode !== 'serve') usePotion();
     B.thinkT += dt;
-    var q = B.q;
+    var q = B.q, mid = mode === 'mid';
+    // 평범한 학생: 생각하는 시간이 길고 정답률 75% 쯤
+    if (mid && B.planQ !== q) { B.planQ = q; B.plan = { ok: Math.random() < .75, think: rnd(2.5, 6.5) + (q.head && q.head.ear ? 1 : 0), tileBad: .08 }; if (q.speed) B.plan.think = rnd(1.8, 4); }
     if (q.fmt === 'choice') {
-      if (B.thinkT < (B.q.speed ? 2.0 : 4.0)) return;
-      var okc = mode === 'bad' ? false : mode === 'mix' ? Math.random() < .8 : true;
+      if (B.thinkT < (mid ? B.plan.think : (B.q.speed ? 2.0 : 4.0))) return;
+      var okc = mode === 'bad' ? false : mid ? B.plan.ok : mode === 'mix' ? Math.random() < .8 : true;
       var i = q.ans; if (!okc) { do { i = Math.floor(Math.random() * 4); } while (i === q.ans); }
       pickOpt(i);
     } else if (q.fmt === 'tiles') {
-      if (B.thinkT < (B.pos === 0 ? 3.0 : 1.2)) return; B.thinkT = 0;
+      if (B.thinkT < (mid ? (B.pos === 0 ? B.plan.think + 1 : rnd(1, 2.4)) : (B.pos === 0 ? 3.0 : 1.2))) return; B.thinkT = 0;
       var exp = q.sol[B.pos], idx = -1;
-      var bad = mode === 'bad' || (mode === 'mix' && Math.random() < .12);
-      for (var k = 0; k < B.chips.length; k++) { if (B.chips[k].used) continue; if (bad ? B.chips[k].t !== exp : B.chips[k].t === exp) { idx = k; break; } }
+      var bad = mode === 'bad' || (mode === 'mix' && Math.random() < .12) || (mid && Math.random() < .09);
+      for (var k = 0; k < B.chips.length; k++) { if (B.chips[k].used) continue; if (bad ? !same(B.chips[k].t, exp) : same(B.chips[k].t, exp)) { idx = k; break; } }
       if (idx < 0) for (var k2 = 0; k2 < B.chips.length; k2++) if (!B.chips[k2].used) { idx = k2; break; }
       if (idx >= 0) tapChip(idx);
     } else {
-      if (B.thinkT < 2.2) return; B.thinkT = 0;
+      if (B.thinkT < (mid ? rnd(2.5, 4.5) : 2.2)) return; B.thinkT = 0;
       var left = W.$$('#qbody .mc.L:not(.done)')[0]; if (!left) return;
       var id = left.dataset.i, right = W.$$('#qbody .mc.R:not(.done)').filter(function (c) { return c.dataset.i === id; })[0];
-      if (mode === 'bad') { var other = W.$$('#qbody .mc.R:not(.done)').filter(function (c) { return c.dataset.i !== id; })[0]; tapCell(left); tapCell(other); return; }
+      if (mode === 'bad' || (mid && Math.random() < .15)) { var other = W.$$('#qbody .mc.R:not(.done)').filter(function (c) { return c.dataset.i !== id; })[0]; if (other) { tapCell(left); tapCell(other); return; } }
       tapCell(left); tapCell(right);
     }
   }
@@ -472,6 +495,7 @@
   // ------------------------------------------------------------ 이벤트 연결
   document.addEventListener('click', function (e) {
     var t = e.target;
+    var ns = t.closest && t.closest('.nosnd'); if (ns) { W.noEar = true; if (B && B.q && B.state === 'ask') { var qq = B.q, hh = qq.head || {}; var hd = $('#qhead'); var tg = hd.querySelector('.qtag'); hd.innerHTML = (tg ? tg.outerHTML : '') + '<div class="qh"><div class="qbig' + ((hh.fb || '').length > 34 ? ' xs' : (hh.fb || '').length > 20 ? ' sm' : '') + '">' + esc(hh.fb || '') + '</div></div>'; } touch(); return; }
     var spk = t.closest && t.closest('[data-say]'); if (spk) { W.say(spk.dataset.say); touch(); return; }
     if (!B) return;
     var opt = t.closest('.opt'); if (opt) { pickOpt(+opt.dataset.i); return; }
@@ -485,7 +509,7 @@
     if (B.q && B.q.fmt === 'tiles' && B.state === 'ask' && B.q.join === '' && /^[a-zA-Z]$/.test(k)) {
       var exp = B.q.sol[B.pos], lk = k;
       var idx = -1;
-      for (var i = 0; i < B.chips.length; i++) if (!B.chips[i].used && B.chips[i].t.toLowerCase() === lk.toLowerCase()) { if (B.chips[i].t === exp || idx < 0) idx = i; if (B.chips[i].t === exp) break; }
+      for (var i = 0; i < B.chips.length; i++) if (!B.chips[i].used && B.chips[i].t.toLowerCase() === lk.toLowerCase()) { if (same(B.chips[i].t, exp) || idx < 0) idx = i; if (same(B.chips[i].t, exp)) break; }
       if (idx >= 0) tapChip(idx);
     }
     if (k === 'p' || k === 'P') usePotion();

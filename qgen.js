@@ -130,6 +130,9 @@
     });
     def('wrongS', S, function (s) { var n = toks(s.en).length; return n >= 3 && n <= 9 && !!wrongOf(s.en); }, function (s, g, u) {
       var bad = wrongOf(s.en), c = sc(g, u, s).filter(function (x) { return toks(x.en).length >= 3; });
+      // 끝 부호가 같은 문장을 먼저 보기로 써서, 물음표·마침표만 보고는 못 고르게 해요
+      var endc = bad.slice(-1), same = c.filter(function (x) { return x.en.slice(-1) === endc; });
+      if (same.length >= 3) c = same;
       var b = build({ t: bad }, c.map(function (x) { return { t: x.en }; }), 3);
       return ch('wrongS', { emoji: '🕵️', big: '', sub: '말이 이상한 문장!' }, b, ['s:' + s.en]);
     });

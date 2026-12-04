@@ -50,8 +50,8 @@
   WQ.cleared = function (g) { var n = 0; for (var u = 1; u <= 12; u++) if (WQ.prog(g, u).clear) n++; return n; };
 
   // ---- 성장 값 ----
-  WQ.baseHearts = function (g) { return g === 4 ? 5 : 4; };
-  WQ.maxShield = function (g) { return 7 - WQ.baseHearts(g); };
+  WQ.baseHearts = function (g) { return g === 4 ? 7 : 6; };
+  WQ.maxShield = function (g) { return 3; };
   WQ.maxHearts = function (g) { return WQ.baseHearts(g) + Math.min(save.camp[g].sl, WQ.maxShield(g)); };
   WQ.atk = function (g) { return 1 + .09 * save.camp[g].wl; };
   WQ.skillMul = function (g) { return 2 + .3 * save.camp[g].kl + (save.camp[g].act === 'dragon' || save.camp[g].act === 'moon' ? .8 : 0); };
@@ -103,7 +103,8 @@
     voice = en.filter(function (x) { return /en[-_]US/i.test(x.lang) && /(Google|Samantha|Aria|Jenny|Zira|Natural)/i.test(x.name); })[0] || en.filter(function (x) { return /en[-_]US/i.test(x.lang); })[0] || en[0];
     tts = 'ok';
   }
-  if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; setTimeout(pick, 1200); } else tts = 'none';
+  if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; setTimeout(pick, 1200); setTimeout(function () { if (tts === 'unknown' && !speechSynthesis.getVoices().length) tts = 'none'; }, 3200); } else tts = 'none';
+  WQ.noEar = false;
   WQ.ttsOK = function () { return tts !== 'none' && snd; };
   WQ.say = function (text) {
     if (!snd || tts === 'none' || !text || WQ.AUTO !== null) return;
@@ -140,15 +141,15 @@
   };
 
   // ---- 모험 지도: 층마다 1~2갈래 ----
-  var NM = { 12: 15, 14: 17, 16: 22, 20: 26, 30: 40, 8: 8 };
+  var NM = { 12: 11, 14: 13, 16: 14, 20: 16, 30: 26, 8: 7 };
   function B(k, n, o) { return Object.assign({ t: 'battle', k: Array.isArray(k) ? k : [k], n: NM[n || 12] }, o || {}); }
   function MID(k, n, o) { return Object.assign({ t: 'mid', k: k, n: NM[n || 20] }, o || {}); }
-  function FIN(k) { return { t: 'boss', k: k, n: 40 }; }
+  function FIN(k) { return { t: 'boss', k: k, n: 26 }; }
   function TR(k) { return { t: 'treasure', k: [k] }; }
   function SH(k) { return { t: 'shop', k: k, n: 8 }; }
   function RE(k) { return { t: 'rest', k: k, n: 5 }; }
   function RI(k) { return { t: 'riddle', k: [k], n: 3 }; }
-  function BO(k) { return { t: 'bonus', k: k, n: 18 }; }
+  function BO(k) { return { t: 'bonus', k: k, n: 13 }; }
   var H = { hard: true };
   WQ.MAPS = {
     4: [

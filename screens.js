@@ -68,7 +68,7 @@
         var picked = st === 'done' && i === ch, skipped = st === 'done' && i !== ch;
         var cls = 'mnode ' + d.t + (d.hard ? ' hard' : '') + (st === 'cur' ? ' go' : '') + (skipped ? ' skip' : '') + (picked ? ' picked' : '');
         var lab = st === 'lock' && row.length > 1 ? '?' : W.nodeLabel(g, d);
-        h += '<button class="' + cls + '" data-l="' + L + '" data-o="' + i + '"' + (st === 'cur' ? '' : ' tabindex="-1"') + '>' + (st === 'lock' && row.length > 1 ? Art.ui('lock') : Art.icon(W.iconOf(d))) + '<em>' + esc(lab) + '</em>' + (d.hard && st !== 'done' ? '<u>도전</u>' : '') + (picked ? starsHtml(P.stars[L] || 0) : '') + '</button>';
+        h += '<button class="' + cls + '" data-l="' + L + '" data-o="' + i + '"' + (st === 'cur' ? '' : ' tabindex="-1"') + '>' + (st === 'lock' && row.length > 1 ? Art.ui('lock') : Art.icon(W.iconOf(d))) + '<em>' + esc(lab) + '</em>' + (d.hard && st !== 'done' ? '<u>도전</u>' : (row.length > 1 && st === 'cur' && row.some(function (x) { return x.hard; }) ? '<u class="ez">쉬움</u>' : '')) + (picked ? starsHtml(P.stars[L] || 0) : '') + '</button>';
       });
       h += '</div>';
       if (W.zoneStart(g, L)) h += '<div class="zone z' + W.zoneOf(g, L) + '"><span>' + wd.zones[W.zoneOf(g, L)] + '</span></div>';
@@ -86,13 +86,15 @@
   $('#mCamp').onclick = function () { W.SFX.tap(); openCamp('map'); };
   W.onQuit = function () { if (G.screen === 'battle') { show('map'); renderMap(); } };
 
+  function M0(g, L) { return W.MAPS[g][L]; }
   function openSheet(L, opt) {
     var g = G.grade, u = G.unit, d = W.MAPS[g][L][opt], P = W.prog(g, u), run = P.run;
     var boss = d.t === 'mid' || d.t === 'boss';
     var mi = monIdx(g, u, L, opt), art = boss ? Art.mon(d.t === 'boss' ? Art.BOSS[g][2] : Art.BOSS[g][bossIdxOf(g, L)]) : (d.t === 'battle' ? Art.mon(Art.MON[g][mi]) : d.t === 'bonus' ? Art.mon(g === 4 ? { c: '#ffe27a', c2: '#c9961a', b: 'round', e: 2, m: 'grin', f: ['longears', 'belly', 'crown'] } : { c: '#ffe27a', c2: '#c9961a', b: 'blob', e: 2, m: 'grin', f: ['spikes', 'crown'] }) : Art.icon(W.iconOf(d)));
     var ename = boss ? (d.t === 'boss' ? Art.BOSS[g][2].n : Art.BOSS[g][bossIdxOf(g, L)].n) : (d.t === 'battle' ? Art.MON[g][mi].n : '');
     var kinds = d.t === 'battle' || boss || d.t === 'bonus' ? d.k.map(function (k) { return W.KIND[g][k]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 4).join(' · ') : '';
-    var tip = d.hard ? '<div class="sdiff hard">도전! 어렵지만 보상이 두 배</div>' : d.easy ? '<div class="sdiff">처음이라 쉬워요</div>' : d.t === 'treasure' ? '<div class="sdiff">짝을 맞춰 열어요</div>' : d.t === 'shop' ? '<div class="sdiff">물약·부적을 살 수 있어요</div>' : d.t === 'rest' ? '<div class="sdiff">하트 회복 + 복습</div>' : d.t === 'riddle' ? '<div class="sdiff">글자 조각을 맞춰요</div>' : d.t === 'bonus' ? '<div class="sdiff gold">금화가 와르르!</div>' : boss ? '<div class="sdiff hard">' + (d.t === 'boss' ? '마지막 대결' : '여기가 고비!') + '</div>' : '';
+    var fk = M0(g, L).length > 1 && M0(g, L).some(function (x) { return x.hard; });
+    var tip = d.hard ? '<div class="sdiff hard">도전 길! 금화 두 배 · 보석 +1</div>' : fk && d.t === 'battle' ? '<div class="sdiff">쉬운 길 · 편하게 가요</div>' : d.easy ? '<div class="sdiff">처음이라 쉬워요</div>' : d.t === 'treasure' ? '<div class="sdiff">짝을 맞춰 열어요</div>' : d.t === 'shop' ? '<div class="sdiff">물약·부적을 살 수 있어요</div>' : d.t === 'rest' ? '<div class="sdiff">하트 회복 + 복습</div>' : d.t === 'riddle' ? '<div class="sdiff">글자 조각을 맞춰요</div>' : d.t === 'bonus' ? '<div class="sdiff gold">금화가 와르르!</div>' : boss ? '<div class="sdiff hard">' + (d.t === 'boss' ? '마지막 대결' : '여기가 고비!') + '</div>' : '';
     var hp = run ? '<div class="shp">' + Array.apply(null, Array(W.maxHearts(g))).map(function (_, i) { return Art.ui(i < run.hearts ? 'heart' : 'heartx'); }).join('') + '</div>' : '';
     $('#sheetCard').innerHTML = '<div class="sart">' + art + '</div><h2>' + esc(W.nodeLabel(g, d)) + '</h2>' + (ename ? '<div class="sname">' + esc(ename) + '</div>' : '') + (kinds && kinds !== W.nodeLabel(g, d) ? '<div class="skinds">' + esc(kinds) + '</div>' : '') + tip + hp + '<div class="srow"><button class="pill" id="sBack">뒤로</button><button class="big" id="sGo">출발!</button></div>';
     $('#sheet').classList.add('show');
