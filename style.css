@@ -329,3 +329,6 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
 .rev>b{font-size:.8em;color:var(--sub);width:100%}
 .rvi{display:inline-flex;flex-direction:column;align-items:center;border:2px solid rgba(0,0,0,.12);background:#fff;color:#2b1d0e;border-radius:14px;padding:6px 14px;font-weight:900;font-size:1.05em;min-height:44px;cursor:pointer}
 .rvi small{font-weight:700;font-size:.72em;color:#6b5a45}
+
+/* 넓은 화면(교실 TV 1920)에서 단원 카드를 가운데 알맞은 폭으로 (2026-12-16) */
+#title>.gradeRow,#title>#unitGrid{width:100%;max-width:1180px;margin-left:auto;margin-right:auto;box-sizing:border-box}
