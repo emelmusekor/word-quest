@@ -80,14 +80,14 @@ body.g6 #mTrack.z1{background:linear-gradient(#2a1030,#7a2a5a)}body.g6 #mTrack.z
 .mnode .ico,.mnode .ui{width:56%;max-width:56px;flex:none}
 .mnode em{font-style:normal;font-size:11px;font-weight:900;color:#2a2340;text-align:center;line-height:1.1;margin-top:2px;max-width:100%}
 body.g6 .mnode{background:radial-gradient(circle at 35% 30%,#fff,#d6e4ff);border-color:#5a6ad8}
-.mnode u{position:absolute;top:-8px;right:-8px;background:var(--hot);color:#fff;text-decoration:none;font-size:11px;font-weight:900;padding:2px 7px;border-radius:10px;border:2px solid #fff}
-.mnode u.ez{background:#3aa86b}
+.mnode u{position:absolute;top:-8px;right:-8px;background:#ad2f14;color:#fff;text-decoration:none;font-size:12px;font-weight:900;padding:2px 7px;border-radius:10px;border:2px solid #fff}
+.mnode u.ez{background:#1f7a47}
 .mnode .stars{position:absolute;bottom:-16px;display:flex}.mnode .stars svg{width:20px;height:20px}
 .mnode.go{border-color:var(--acc);animation:pulse 1.2s ease-in-out infinite;cursor:pointer}
 .mnode.boss,.mnode.mid{width:min(32vw,132px);min-height:min(32vw,132px);border-color:#ffd84a}
 .mnode.treasure{background:radial-gradient(circle at 35% 30%,#fff7d6,#ffe49a)}
 .mnode.bonus{background:radial-gradient(circle at 35% 30%,#fffbe0,#ffd84a)}
-.mrow.lock .mnode{filter:grayscale(.9) brightness(.8);opacity:.7}
+.mrow.lock .mnode{filter:grayscale(.9) brightness(.8);opacity:.85}
 .mnode.skip{filter:grayscale(1);opacity:.4;transform:scale(.8)}
 .mnode.picked{border-color:#6ad98a}
 .mrow.done{padding-bottom:20px}
@@ -332,3 +332,9 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
 
 /* 넓은 화면(교실 TV 1920)에서 단원 카드를 가운데 알맞은 폭으로 (2026-12-16) */
 #title>.gradeRow,#title>#unitGrid{width:100%;max-width:1180px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+/* 읽기 쉬운 색 · 누르기 쉬운 크기 */
+body.g4 .ucard .un{color:#3b2a14}
+body.g4{--sub:#6f5227}
+.foot{font-size:14px;gap:8px}
+.foot a{opacity:1;min-height:40px;padding:0 10px;display:inline-flex;align-items:center}
+body.g4 .mu,body.g4 .qtag:not(.hot):not(.gold){background:#8a5200}body.g6 .mu,body.g6 .qtag:not(.hot):not(.gold){background:#6440e6}body.g6 .uc .un,body.g6 .un{background:#6440e6}

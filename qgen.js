@@ -1,6 +1,7 @@
 /* 문제 만들기 — content.js 의 낱말·문장·묻고 답하기만 재료로 써서 판마다 다른 방식의 문제를 만들어요. */
 (function (root) {
   'use strict';
+  var E = root.ENGR || (typeof globalThis !== 'undefined' && globalThis.ENGR);
   function QG(C) {
     var R = function () { return Math.random(); };
     function sh(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -35,11 +36,11 @@
     }
     function sc(g, u, t) { // 문장 후보
       var own = sh(U(g, u).sentences), oth = sh(G(g).reduce(function (a, x, i) { return i === u - 1 ? a : a.concat(x.sentences); }, []));
-      return own.concat(oth).filter(function (s) { return s.en !== t.en && s.ko !== t.ko; });
+      return own.concat(oth).filter(function (s) { return s.en !== t.en && !E.koSame(s.ko, t.ko); });
     }
+    // 그림 보기 셋: 뜻이 바로 안 떠오르거나 서로 헷갈리는 그림은 빼요
+    function pc(g, u, w) { var out = []; wc(g, u, w, function (x) { return x.emoji && x.emoji !== w.emoji && !E.vague(x.en) && !E.near(w.en, x.en); }).forEach(function (x) { if (!out.some(function (y) { return y.emoji === x.emoji || E.near(y.en, x.en); })) out.push(x); }); return out; }
     function qas(g) { return G(g).reduce(function (a, x, i) { return a.concat(x.qa.map(function (q) { return { q: q.q, a: q.a, ko: q.ko, u: i + 1 }; })); }, []); }
-    function norm(q) { return q.toLowerCase().replace(/'s\b/g, ' is').replace(/\s+/g, ' ').trim(); }
-    function qk(q) { return norm(q).split(' ').slice(0, 2).join(' '); }
     function yn(a) { return /^(yes|no)\b/i.test(a); }
     function shuffled(arr) { var s = sh(arr), i = 0; while (s.join('\u0001') === arr.join('\u0001') && i++ < 6) s = sh(arr); return s; }
     function swapMut(w) { // 이웃한 서로 다른 글자 둘 바꾸기
@@ -63,14 +64,14 @@
       return ch('meanW', { big: w.ko, emoji: w.emoji }, build({ t: w.en }, c.map(function (x) { return { t: x.en }; }), 3), ['w:' + w.en]);
     });
     def('pic', W, function (w) { return !!w.emoji; }, function (w, g, u) {
-      var c = wc(g, u, w, function (x) { return x.emoji && x.emoji !== w.emoji; });
-      if (R() < .5) return ch('pic', { emoji: w.emoji, big: '', spk: w.en }, build({ t: w.en }, c.map(function (x) { return { t: x.en }; }), 3), ['w:' + w.en]);
+      var c = pc(g, u, w), vg = E.vague(w.en);
+      if (vg || R() < .5) return ch('pic', { emoji: w.emoji, big: '', sub: vg ? w.ko : '', spk: w.en }, build({ t: w.en }, c.map(function (x) { return { t: x.en }; }), 3), ['w:' + w.en]);
       return ch('pic', { big: w.en, spk: w.en }, build({ t: '', e: w.emoji }, c.map(function (x) { return { t: '', e: x.emoji }; }), 3), ['w:' + w.en]);
     });
     def('listenW', W, function () { return true; }, function (w, g, u) {
       var c;
-      if (g === 4 && w.emoji && R() < .65) {
-        c = wc(g, u, w, function (x) { return x.emoji && x.emoji !== w.emoji; });
+      if (g === 4 && w.emoji && !E.vague(w.en) && R() < .65) {
+        c = pc(g, u, w);
         return ch('listenW', { spk: w.en, fb: w.en, ear: 1 }, build({ t: '', e: w.emoji }, c.map(function (x) { return { t: '', e: x.emoji }; }), 3), ['w:' + w.en]);
       }
       c = wc(g, u, w);
@@ -108,7 +109,7 @@
     function order(id, lo, hi, heard) {
       def(id, S, function (s) { var n = toks(s.en).length; return n >= lo && n <= hi; }, function (s) {
         var sol = toks(s.en);
-        return { kind: id, fmt: 'tiles', head: heard ? { spk: s.en, fb: s.en, ear: 1 } : { big: s.ko, spk: null }, tiles: shuffled(sol), sol: sol, join: ' ', keys: ['s:' + s.en] };
+        return { kind: id, fmt: 'tiles', head: heard ? { spk: s.en, fb: s.ko, full: s.en, ear: 1 } : { big: s.ko, spk: null }, tiles: shuffled(sol), sol: sol, join: ' ', keys: ['s:' + s.en] };
       });
     }
     order('orderS4', 2, 4, false); order('order', 3, 10, false); order('dict', 3, 9, true);
@@ -120,13 +121,15 @@
     def('blank', S, function (s) { return toks(s.en).length >= 3 && blankTok(s).length > 0; }, function (s, g, u) {
       var t = toks(s.en), i = pk(blankTok(s)), tg = core(t[i]);
       var have = t.map(function (x) { return core(x).toLowerCase(); });
-      var cands = [];
-      sh(G(g).reduce(function (a, x, k) { return k === u - 1 ? a : a.concat(x.words); }, [])).forEach(function (w) { if (LET.test(w.en)) cands.push(w.en); });
-      sh(G(g).reduce(function (a, x, k) { return k === u - 1 ? a : a.concat(x.sentences); }, [])).forEach(function (x) { toks(x.en).forEach(function (y) { var k = core(y); if (k.length >= 3 && /^[A-Za-z']+$/.test(k) && STOP.indexOf(k.toLowerCase()) < 0) cands.push(k); }); });
-      cands = sh(cands).filter(function (x) { return have.indexOf(x.toLowerCase()) < 0 && x.toLowerCase() !== tg.toLowerCase(); });
-      var fix = function (x) { return i === 0 ? capFirst(x) : (tg[0] === tg[0].toLowerCase() ? x.toLowerCase() : x); };
+      // 이름·요일처럼 늘 대문자인 말은 그런 말끼리, 나머지는 소문자로 맞춰서 대문자가 답을 알려 주지 않게 해요
+      var cands = [], pr = E.proper(tg), low = function (x) { return E.proper(x) ? x : x.toLowerCase(); };
+      sh(G(g).reduce(function (a, x, k) { return k === u - 1 && !pr ? a : a.concat(x.words); }, [])).forEach(function (w) { if (LET.test(w.en)) cands.push(w.en); });
+      sh(G(g).reduce(function (a, x, k) { return k === u - 1 && !pr ? a : a.concat(x.sentences); }, [])).forEach(function (x) { toks(x.en).forEach(function (y) { var k = core(y); if (k.length >= 3 && /^[A-Za-z']+$/.test(k) && !/^I'/.test(k) && STOP.indexOf(k.toLowerCase()) < 0) cands.push(low(k)); }); });
+      cands = sh(cands).filter(function (x) { return have.indexOf(x.toLowerCase()) < 0 && E.proper(x) === pr; });
+      if (pr && cands.length < 3) cands = cands.concat(['Sunday', 'Friday', 'Korea', 'May'].filter(function (x) { return have.indexOf(x.toLowerCase()) < 0; }));
+      var fix = function (x) { return i === 0 ? capFirst(x) : x; };
       cands.sort(function (a, b) { return Math.abs(a.length - tg.length) - Math.abs(b.length - tg.length) + (R() - .5) * 3; });
-      var b = build({ t: tg }, cands.map(function (x) { return { t: fix(x) }; }), 3);
+      var b = build({ t: fix(low(tg)) }, cands.map(function (x) { return { t: fix(x) }; }), 3);
       var shown = t.map(function (x, k) { return k === i ? '＿＿＿' + x.slice(core(x).length) : x; }).join(' ');
       return ch('blank', { big: shown, sub: s.ko, spk: null, full: s.en }, b, ['s:' + s.en]);
     });
@@ -150,29 +153,29 @@
         a[i] = y + p1; a[i + 1] = x + p2;
         if (i === 0) { a[0] = a[0].charAt(0).toUpperCase() + a[0].slice(1); if (x !== 'I' && !/^I'/.test(x)) a[1] = a[1].charAt(0).toLowerCase() + a[1].slice(1); }
         var m = a.join(' ');
-        if (m !== en && !allS[m]) return m;
+        if (m !== en && !allS[m] && !E.alsoOK(en, m)) return m; // 자리를 바꿔도 맞는 문장이 되면 쓰지 않아요
       }
       return null;
     }
     def('qa', Q, function () { return true; }, function (it, g) {
-      var all = qas(g), k = qk(it.q);
+      var all = qas(g);
       var kk = ['q:' + it.q + '|' + it.a];
       if (R() < .7 || yn(it.a)) {
-        var c = sh(all).filter(function (x) { return qk(x.q) !== k && x.a !== it.a && (!yn(it.a) || !yn(x.a)); });
+        var c = sh(all).filter(function (x) { return x.a !== it.a && !E.fits(it.q, x.a) && (!yn(it.a) || !yn(x.a)); });
         return ch('qa', { big: it.q, spk: it.q }, build({ t: it.a }, c.map(function (x) { return { t: x.a }; }), 3), kk);
       }
-      var c2 = sh(all).filter(function (x) { return qk(x.q) !== k && x.q !== it.q; });
+      var c2 = sh(all).filter(function (x) { return x.q !== it.q && !E.fits(x.q, it.a); });
       return ch('qa', { big: it.a, sub: '이 말에 맞는 물음은?' }, build({ t: it.q }, c2.map(function (x) { return { t: x.q }; }), 3), kk);
     });
     def('listenQ', Q, function () { return true; }, function (it, g) {
-      var all = qas(g), k = qk(it.q);
-      var c = sh(all).filter(function (x) { return qk(x.q) !== k && x.a !== it.a && (!yn(it.a) || !yn(x.a)); });
+      var all = qas(g);
+      var c = sh(all).filter(function (x) { return x.a !== it.a && !E.fits(it.q, x.a) && (!yn(it.a) || !yn(x.a)); });
       return ch('listenQ', { spk: it.q, fb: it.q, ear: 1 }, build({ t: it.a }, c.map(function (x) { return { t: x.a }; }), 3), ['q:' + it.q + '|' + it.a]);
     });
     // 짝 맞추기(자물쇠)
-    function pairs(list, ka, kb, n) {
+    function pairs(list, ka, kb, n, clash) {
       var out = [], sa = {}, sb = {};
-      list.forEach(function (x) { var a = ka(x), b = kb(x); if (out.length >= n || sa[a] || sb[b]) return; sa[a] = 1; sb[b] = 1; out.push(x); });
+      list.forEach(function (x) { var a = ka(x), b = kb(x); if (out.length >= n || sa[a] || sb[b] || (clash && out.some(function (y) { return clash(x, y); }))) return; sa[a] = 1; sb[b] = 1; out.push(x); });
       return out;
     }
     function ownThenOther(g, u, f) {
@@ -180,7 +183,7 @@
       return own.concat(oth);
     }
     def('matchPic', UN, function () { return true; }, function (_, g, u) {
-      var l = pairs(ownThenOther(g, u, function (x) { return x.words.filter(function (w) { return w.emoji; }); }), function (w) { return w.emoji; }, function (w) { return w.en.toLowerCase(); }, 4);
+      var l = pairs(ownThenOther(g, u, function (x) { return x.words.filter(function (w) { return w.emoji && !E.vague(w.en); }); }), function (w) { return w.emoji; }, function (w) { return w.en.toLowerCase(); }, 4, function (x, y) { return E.near(x.en, y.en) || kOver(x.ko, y.ko); });
       return { kind: 'matchPic', fmt: 'match', pairs: l.map(function (w) { return [w.emoji, w.en]; }), keys: l.map(function (w) { return 'w:' + w.en; }), emo: true };
     });
     def('matchKo', UN, function () { return true; }, function (_, g, u) {
@@ -193,12 +196,12 @@
     });
     def('matchQA', UN, function () { return true; }, function (_, g, u) {
       var own = sh(U(g, u).qa).map(function (x) { return { q: x.q, a: x.a }; }).filter(function (x) { return !yn(x.a); }), oth = sh(qas(g).filter(function (x) { return x.u !== u && !yn(x.a); }));
-      var l = pairs(own.concat(oth), function (x) { return norm(x.q); }, function (x) { return x.a.toLowerCase(); }, 4);
-      // 같은 물음에 여러 대답이 가능한 짝은 위에서 걸러요(물음마다 하나만)
+      var l = pairs(own.concat(oth), function (x) { return E.norm(x.q); }, function (x) { return x.a.toLowerCase(); }, 4, function (x, y) { return E.fits(x.q, y.a) || E.fits(y.q, x.a); });
+      // 한 물음에 두 대답이 다 어울리는 짝은 함께 내지 않아요
       return { kind: 'matchQA', fmt: 'match', pairs: l.map(function (x) { return [x.q, x.a]; }), keys: [], qa: true };
     });
     def('matchS', UN, function () { return true; }, function (_, g, u) {
-      var l = pairs(ownThenOther(g, u, function (x) { return x.sentences; }), function (s) { return s.en; }, function (s) { return s.ko; }, 4);
+      var l = pairs(ownThenOther(g, u, function (x) { return x.sentences; }), function (s) { return s.en; }, function (s) { return s.ko; }, 4, function (x, y) { return E.koSame(x.ko, y.ko); });
       return { kind: 'matchS', fmt: 'match', pairs: l.map(function (s) { return [s.en, s.ko]; }), keys: l.map(function (s) { return 's:' + s.en; }) };
     });
 

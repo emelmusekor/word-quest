@@ -96,15 +96,15 @@
   // ---- 영어 읽어 주기 ----
   var voice = null, tts = 'unknown';
   function pick() {
-    if (!('speechSynthesis' in window)) { tts = 'none'; return; }
+    if (!window.speechSynthesis) { tts = 'none'; return; }
     var v = speechSynthesis.getVoices(); if (!v.length) return;
     var en = v.filter(function (x) { return /^en[-_]/i.test(x.lang); });
     if (!en.length) { tts = 'none'; return; }
     voice = en.filter(function (x) { return /en[-_]US/i.test(x.lang) && /(Google|Samantha|Aria|Jenny|Zira|Natural)/i.test(x.name); })[0] || en.filter(function (x) { return /en[-_]US/i.test(x.lang); })[0] || en[0];
     tts = 'ok';
   }
-  if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; setTimeout(pick, 1200); setTimeout(function () { if (tts === 'unknown' && !speechSynthesis.getVoices().length) tts = 'none'; }, 3200); } else tts = 'none';
-  WQ.noEar = false;
+  if (window.speechSynthesis) { pick(); speechSynthesis.onvoiceschanged = pick; setTimeout(pick, 1200); setTimeout(function () { if (tts === 'unknown' && !speechSynthesis.getVoices().length) tts = 'none'; }, 3200); } else tts = 'none';
+  var unhear = null; WQ.noEar = false;
   WQ.ttsOK = function () { return tts !== 'none' && snd; };
   WQ.say = function (text) {
     if (!snd || tts === 'none' || !text || WQ.AUTO !== null) return;
@@ -112,6 +112,8 @@
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text.replace(/\bTV\b/g, 'T V'));
       u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = WQ.G.grade === 6 ? .9 : .78; u.pitch = 1.05;
+      if (unhear) unhear();
+      unhear = ENGR.hear(u, function () { if (WQ.onSilent) WQ.onSilent(); }); // 3초 안에 소리가 시작되지 않으면 글자로
       speechSynthesis.speak(u);
     } catch (e) {}
   };
@@ -127,7 +129,7 @@
     tasks = tasks.filter(function (x) { return x.t > 0; });
     due.forEach(function (x) { try { x.fn(); } catch (e) { WQ.err(e); } });
   };
-  WQ.err = function (e) { try { document.title = 'ERR ' + (e && e.message ? e.message : e); console.error(e); } catch (x) {} };
+  WQ.err = function (e) { try { if (WQ.AUTO !== null) document.title = 'ERR ' + (e && e.message ? e.message : e); console.error(e); } catch (x) {} };
   window.addEventListener('error', function (e) { WQ.err(e.error || e.message); });
 
   // ---- 이름표 ----

@@ -239,7 +239,7 @@
     } });
   }
   var ended = false;
-  function endTitle(t) { if (ended) return; ended = true; document.title = t; window.__end = t; }
+  function endTitle(t) { if (ended) return; ended = true; if (W.AUTO !== null) document.title = t; window.__end = t; }
 
   // ------------------------------------------------------------ 캠프
   function openCamp(from) { campBack = from; theme(G.grade); show('camp'); renderCamp(campTab); }
@@ -315,7 +315,14 @@
     var g = +Q.get('g'); if (g === 4 || g === 6) G.grade = g; else G.grade = save.sel.g === 6 ? 6 : 4;
     G.unit = save.sel.u || 1;
     renderTitle(); show('title');
-    try { CL.mount($('#clHost')); CL.ready(function (i) { if (i.grade && !Q.get('g') && W.AUTO === null) { G.grade = i.grade; save.sel.g = G.grade; if (G.screen === 'title') renderTitle(); } }); } catch (e) {}
+    try { CL.mount($('#clHost')); CL.ready(function (i) { if (i.grade && !Q.get('g') && W.AUTO === null && G.screen === 'title') { G.grade = i.grade; save.sel.g = G.grade; renderTitle(); } });
+      CL.back(function () { // 태블릿의 뒤로 가기는 한 화면씩 돌아가요
+        if ($('#sheet').classList.contains('show')) { $('#sheet').classList.remove('show'); return true; }
+        if (G.screen === 'title') return false;
+        if (G.screen === 'battle') { if (W.battle.state()) W.battle.pause(!$('#pauseBox').classList.contains('show')); else openMap(G.grade, G.unit); return true; }
+        if (G.screen === 'camp') { $('#cBack').onclick(); return true; }
+        renderTitle(); show('title'); return true;
+      }); } catch (e) {}
     var u = +Q.get('u');
     if (u >= 1 && u <= 12) openMap(G.grade, u);
     else if (W.AUTO !== null) openMap(G.grade, 1);

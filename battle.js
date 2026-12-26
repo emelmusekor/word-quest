@@ -183,6 +183,8 @@
     if (B.mode === 'riddle') t = 32;
     if (B.mode === 'rest') t = 14;
     if (B.mode === 'serve') t = g === 4 ? 9 : 8;
+    // 긴 영어 보기는 읽을 시간을 글자 수만큼 더 줘요
+    if (q.fmt === 'choice') t += ENGR.extra([(q.head || {}).big].concat(q.opts.map(function (o) { return o.t; })), q.speed || B.mode === 'serve' ? 20 : g === 4 ? 12 : 14, q.speed || B.mode === 'serve' ? 5 : 9);
     if (abil() === 'time') t *= 1.25;
     if (B.hard) t *= .9;
     if (B.help) t *= 1.3;
@@ -288,14 +290,17 @@
     if (i === q.ans) { btns[i].classList.add('right'); correct(); }
     else { btns[i].classList.add('wrong'); btns[q.ans].classList.add('right'); wrong('wrong'); }
   }
+  // 뜻이 같은 다른 어순(twice a week 를 앞에 두기 등)도 맞게 받아요
+  function paths() { if (!B.paths || B.pathQ !== B.q || !B.pos) { B.pathQ = B.q; B.paths = B.q.join === '' ? [{ t: B.q.sol, d: B.q.sol }] : ENGR.orders(B.q.sol); } return B.paths; }
   function tapChip(i) {
     if (!B || B.state !== 'ask' || B.q.fmt !== 'tiles') return;
     touch();
     var q = B.q, c = B.chips[i]; if (!c || c.used) return;
     var btns = W.$$('#qbody .chip'), slots = W.$$('#qbody .slot');
-    var exp = q.sol[B.pos];
-    if (same(c.t, exp)) {
-      c.used = true; btns[i].classList.add('used'); btns[i].classList.remove('hl'); slots[B.pos].textContent = exp; slots[B.pos].classList.add('on'); B.pos++; W.SFX.tap();
+    var go = paths().filter(function (p) { return same(c.t, p.t[B.pos]); });
+    if (go.length) {
+      B.paths = go;
+      c.used = true; btns[i].classList.add('used'); btns[i].classList.remove('hl'); for (var z = 0; z <= B.pos; z++) slots[z].textContent = go[0].d[z]; slots[B.pos].classList.add('on'); B.pos++; W.SFX.tap();
       if (B.pos === q.sol.length) { B.state = 'fx'; correct(); }
     } else {
       B.tw++; B.combo = 0; B.t = Math.max(.6, B.t - 2.5); btns[i].classList.add('shake'); setTimeout(function () { btns[i].classList.remove('shake'); }, 400); W.SFX.no(); setHud();
@@ -380,7 +385,7 @@
     setHud();
   }
   function enemyAttack(n) {
-    if (!B || B.over) return;
+    if (!B || B.over || (B.hp <= 0 && B.mode !== 'bonus')) return; // 이미 쓰러뜨린 몬스터는 때리지 못해요
     var arena = $('#arena');
     $('#enemy').classList.add('atk'); setTimeout(function () { $('#enemy').classList.remove('atk'); }, 500);
     $('#enemy').classList.remove('charge');
@@ -512,7 +517,7 @@
       var wr = []; q.opts.forEach(function (o, i) { if (i !== q.ans) wr.push(i); }); wr = sh(wr).slice(0, 2);
       var bs = W.$$('#qbody .opt'); wr.forEach(function (i) { bs[i].classList.add('gone'); });
     } else if (q.fmt === 'tiles') {
-      var exp = q.sol[B.pos]; var bs2 = W.$$('#qbody .chip');
+      var exp = paths()[0].t[B.pos]; var bs2 = W.$$('#qbody .chip');
       for (var i = 0; i < B.chips.length; i++) if (!B.chips[i].used && same(B.chips[i].t, exp)) { bs2[i].classList.add('hl'); break; }
     } else {
       var m = B.m, cells = W.$$('#qbody .mc:not(.done)');
@@ -562,7 +567,7 @@
     if (fighting && (B.state === 'ask' || B.state === 'fx')) {
       B.idle += dt;
       // 손을 떼면: 10초 뒤부터 1.5초마다 하트가 깎여요
-      if (B.idle > 10) { B.idleAcc += dt; if (B.idleAcc >= 1.5) { B.idleAcc = 0; enemyAttackIdle(); } }
+      if (B.idle > (B.q && B.q.fmt === 'choice' ? Math.max(10, B.tmax) : 15)) { B.idleAcc += dt; if (B.idleAcc >= 1.5) { B.idleAcc = 0; enemyAttackIdle(); } }
     }
     if (B && B.state === 'ask') {
       B.t -= dt;
@@ -572,6 +577,7 @@
     if (B) { var p = Math.max(0, B.t / B.tmax); var tb = $('#timeI'); tb.style.width = (B.state === 'ask' ? p * 100 : 100) + '%'; var cl = p < .25 ? 'low' : p < .55 ? 'mid' : ''; if (tb.className !== cl) tb.className = cl; }
   }
   function enemyAttackIdle() {
+    if (B.hp <= 0) return;
     if (B.run && B.run.charm > 0) { B.run.charm--; setHud(); return; }
     B.hearts = Math.max(0, B.hearts - 1); B.lost += 1; fl('-1 ♥ (졸지 마요!)', 'bad', 24, 50); $('#arena').classList.add('hurt'); setTimeout(function () { $('#arena').classList.remove('hurt'); }, 300); W.SFX.hurt(); setHud();
     if (B.hearts <= 0) { B.state = 'dead'; W.clearLater(); W.later(.9, lose); }
@@ -611,7 +617,7 @@
   // ------------------------------------------------------------ 이벤트 연결
   document.addEventListener('click', function (e) {
     var t = e.target;
-    var ns = t.closest && t.closest('.nosnd'); if (ns) { W.noEar = true; if (B && B.q && B.state === 'ask') { var qq = B.q, hh = qq.head || {}; var hd = $('#qhead'); var tg = hd.querySelector('.qtag'); hd.innerHTML = (tg ? tg.outerHTML : '') + '<div class="qh"><div class="qbig' + ((hh.fb || '').length > 34 ? ' xs' : (hh.fb || '').length > 20 ? ' sm' : '') + '">' + esc(hh.fb || '') + '</div></div>'; } touch(); return; }
+    var ns = t.closest && t.closest('.nosnd'); if (ns) { showText(); touch(); return; }
     var spk = t.closest && t.closest('[data-say]'); if (spk) { W.say(spk.dataset.say); touch(); return; }
     if (!B) return;
     var sk = t.closest('.skb'); if (sk) { useSkill(sk.dataset.sk); return; }
@@ -619,6 +625,9 @@
     var chip = t.closest('.chip'); if (chip) { tapChip(+chip.dataset.i); return; }
     var mc = t.closest('.mc'); if (mc) { tapCell(mc); return; }
   });
+  // 소리가 안 나는 기기: 들을 말 대신 글자를 보여 줘요
+  function showText() { W.noEar = true; var hd = $('#qhead'); if (B && B.q && B.state === 'ask' && hd.querySelector('.nosnd')) { var qq = B.q, hh = qq.head || {}; var tg = hd.querySelector('.qtag'); hd.innerHTML = (tg ? tg.outerHTML : '') + '<div class="qh"><div class="qbig' + ((hh.fb || '').length > 34 ? ' xs' : (hh.fb || '').length > 20 ? ' sm' : '') + '">' + esc(hh.fb || '') + '</div></div>'; } }
+  W.onSilent = showText;
   document.addEventListener('keydown', function (e) {
     if (!B || paused) return;
     var k = e.key;
