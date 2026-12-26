@@ -65,6 +65,8 @@
     });
     def('pic', W, function (w) { return !!w.emoji; }, function (w, g, u) {
       var c = pc(g, u, w), vg = E.vague(w.en);
+      // 정답만 길면 길이로 찍을 수 있어서, 하나는 정답만큼 긴 낱말로
+      if (R() < .6 && c.slice(0, 3).every(function (x) { return x.en.length < w.en.length; })) { var li = c.findIndex(function (x) { return x.en.length >= w.en.length; }); if (li > 2) c.splice(2, 0, c.splice(li, 1)[0]); }
       if (vg || R() < .5) return ch('pic', { emoji: w.emoji, big: '', sub: vg ? w.ko : '', spk: w.en }, build({ t: w.en }, c.map(function (x) { return { t: x.en }; }), 3), ['w:' + w.en]);
       return ch('pic', { big: w.en, spk: w.en }, build({ t: '', e: w.emoji }, c.map(function (x) { return { t: '', e: x.emoji }; }), 3), ['w:' + w.en]);
     });

@@ -338,3 +338,5 @@ body.g4{--sub:#6f5227}
 .foot{font-size:14px;gap:8px}
 .foot a{opacity:1;min-height:40px;padding:0 10px;display:inline-flex;align-items:center}
 body.g4 .mu,body.g4 .qtag:not(.hot):not(.gold){background:#8a5200}body.g6 .mu,body.g6 .qtag:not(.hot):not(.gold){background:#6440e6}body.g6 .uc .un,body.g6 .un{background:#6440e6}
+#unitGrid{grid-auto-rows:max-content}
+.gradeRow button{word-break:keep-all}

@@ -183,8 +183,8 @@
     if (B.mode === 'riddle') t = 32;
     if (B.mode === 'rest') t = 14;
     if (B.mode === 'serve') t = g === 4 ? 9 : 8;
-    // 긴 영어 보기는 읽을 시간을 글자 수만큼 더 줘요
-    if (q.fmt === 'choice') t += ENGR.extra([(q.head || {}).big].concat(q.opts.map(function (o) { return o.t; })), q.speed || B.mode === 'serve' ? 20 : g === 4 ? 12 : 14, q.speed || B.mode === 'serve' ? 5 : 9);
+    // 영어를 1초에 대여섯 글자 읽는 학생도 끝까지 읽고 고를 수 있게 글자 수만큼 더 줘요
+    if (q.fmt === 'choice') t += ENGR.extra([(q.head || {}).big].concat(q.opts.map(function (o) { return o.t; })), 6, 24);
     if (abil() === 'time') t *= 1.25;
     if (B.hard) t *= .9;
     if (B.help) t *= 1.3;
