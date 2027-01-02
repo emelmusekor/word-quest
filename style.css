@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{word-break:keep-all;overflow-wrap:break-word;margin:0;height:100%;overflow:hidden;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 body.g4{--bg1:#2f7d4f;--bg2:#b7e8a0;--panel:#fff8e6;--panel2:#ffffff;--ink:#4a2f12;--sub:#8a6a3a;--acc:#ff9f1c;--acc2:#2ec4b6;--btn:#ffb703;--btnd:#c47f00;--line:#e6cf9a;--hot:#ff6b4a;--card:#fffdf4;--stat:#3b2a14}
 body.g6{--bg1:#0b1040;--bg2:#3a1f7a;--panel:#161c58;--panel2:#222a78;--ink:#eaf1ff;--sub:#9fb4f0;--acc:#4dd0ff;--acc2:#ff5fa8;--btn:#7c5cff;--btnd:#4a2fc4;--line:#3b46a8;--hot:#ff5fa8;--card:#1d2470;--stat:#eaf1ff}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
