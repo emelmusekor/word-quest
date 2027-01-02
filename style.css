@@ -235,6 +235,7 @@ body.g6 #qpanel{background:linear-gradient(var(--panel),#0f1546)}
  .chip{min-height:clamp(48px,7vh,66px);min-width:clamp(44px,7vh,64px);font-size:clamp(20px,3.8vh,32px);padding:4px 12px}
  .pool{gap:10px;margin-top:10px}.slots{gap:6px}
  .top{padding:8px 8px}.pill{padding:8px 12px;font-size:15px}
+ #map .top{flex-wrap:wrap;row-gap:4px}#map .top .stat{margin-left:auto}#mTitle{order:3;flex:1 0 100%;text-align:center;white-space:normal;line-height:1.25}
  #unitGrid{grid-template-columns:1fr 1fr;gap:8px;padding:4px 8px}
  .ucard{padding:8px 8px 8px 50px;min-height:92px}.ucard .un{width:34px;height:34px;font-size:18px;left:8px}
  .gb{min-width:0;font-size:14px;padding:8px}

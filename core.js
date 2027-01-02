@@ -58,7 +58,7 @@
   WQ.UP = {
     wl: { n: '무기', d: '공격이 세져요', max: 4, cost: [20, 40, 70, 110] },
     sl: { n: '방패', d: '하트가 늘어요', max: 3, cost: [25, 50, 90] },
-    kl: { n: '연속기', d: '연속기가 세져요', max: 3, cost: [25, 50, 90] }
+    kl: { n: '불꽃', d: '불꽃 기술이 세져요', max: 3, cost: [25, 50, 90] }
   };
   WQ.HAT_AT = [['none', 0], ['leaf', 3], ['flower', 10], ['bow', 22], ['star', 40], ['party', 60], ['wizard', 90], ['crown', 120]];
   WQ.HAT_NAME = { none: '없음', leaf: '새싹', flower: '꽃', bow: '리본', star: '별', party: '고깔', wizard: '마법사', crown: '왕관' };

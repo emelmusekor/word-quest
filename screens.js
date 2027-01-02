@@ -48,6 +48,20 @@
     try { CL.open({ grade: g, unit: u, done: W.doneCount(g, u), starSum: W.starSum(g, u), learned: W.mastCount(g, u), total: W.unitTotal(g, u) }); } catch (e) {}
     show('map'); renderMap(true);
   }
+  // 천천히 읽는 학생도 한 시간에 모험을 마치게: 문제를 푼 시간이 28분을 넘으면 마지막 보스로 가는 지름길이 열려요
+  var SHORT_AT = 28 * 60;
+  function addTime(run) { if (run && G.t0 != null) run.t = (run.t || 0) + Math.max(0, G.playT - G.t0); G.t0 = null; }
+  function shortOpen() {
+    var M = W.MAPS[G.grade], run = W.prog(G.grade, G.unit).run;
+    return !!run && (run.t || 0) >= SHORT_AT && run.layer < M.length - 1 && M.slice(0, run.layer).some(function (row) { return row[0].t === 'mid'; });
+  }
+  function goShort() { var run = W.prog(G.grade, G.unit).run; run.layer = W.MAPS[G.grade].length - 1; run.hearts = W.maxHearts(G.grade); W.persist(); renderMap(true); }
+  function openShort() {
+    $('#sheetCard').innerHTML = '<div class="sart">' + Art.mon(Art.BOSS[G.grade][2]) + '</div><h2>지름길이 열렸어요</h2><div class="sdiff">마지막 보스에게 바로 갈 수 있어요.<br>건너뛴 칸은 다음 모험에서 만나요.</div><div class="srow"><button class="pill" id="sBack">가던 길로</button><button class="big" id="sGo">지름길로!</button></div>';
+    $('#sheet').classList.add('show');
+    $('#sBack').onclick = function () { W.SFX.tap(); $('#sheet').classList.remove('show'); };
+    $('#sGo').onclick = function () { W.SFX.tap(); $('#sheet').classList.remove('show'); goShort(); };
+  }
   function monIdx(g, u, L, opt) { return (u * 3 + L * 7 + opt * 4) % 10; }
   function bossIdxOf(g, L) { var n = 0; W.MAPS[g].forEach(function (row, i) { if (i < L && row[0].t === 'mid') n++; }); return n; }
   function renderMap(scroll) {
@@ -58,14 +72,16 @@
     $('#mPotion').innerHTML = run ? Art.ui('potion') + '<b>' + run.potion + '</b>' + (run.charm ? Art.ui('shield') + '<b>' + run.charm + '</b>' : '') : '';
     var bar = '<span class="mw">' + wd.name + '</span><span class="mm">🌟 ' + W.mastCount(g, u) + '/' + W.unitTotal(g, u) + '</span>';
     if (!run) bar += '<button class="pill hot" id="mAgain">별 3개 다시 모험</button><button class="pill hot2" id="mEndless">끝없는 도전' + (save.endless[g + '-' + u] ? ' · ' + save.endless[g + '-' + u] : '') + '</button>';
+    var sc = shortOpen(); if (sc) bar += '<button class="pill hot" id="mShort">지름길로 마지막 보스에게</button>';
     $('#mBar').innerHTML = bar;
+    if (sc) { $('#mShort').onclick = function () { W.SFX.tap(); openShort(); }; if (!run.sc && W.AUTO === null) { run.sc = 1; W.persist(); openShort(); } }
     var h = '';
     for (var L = M.length - 1; L >= 0; L--) {
       var row = M[L], st = L < cur ? 'done' : L === cur ? 'cur' : 'lock', ch = picks[L] != null ? picks[L] : 0;
       h += '<div class="mrow ' + st + (row.length > 1 ? ' fork' : '') + (row[0].t === 'boss' ? ' final' : '') + '">';
       if (L === cur) h += '<div class="mhero">' + Art.hero(g, { hat: save.camp[g].hat, color: save.camp[g].col }) + '</div>';
       row.forEach(function (d, i) {
-        var picked = st === 'done' && i === ch, skipped = st === 'done' && i !== ch;
+        var picked = st === 'done' && i === ch && P.stars[L] != null, skipped = st === 'done' && !picked;
         var cls = 'mnode ' + d.t + (d.hard ? ' hard' : '') + (st === 'cur' ? ' go' : '') + (skipped ? ' skip' : '') + (picked ? ' picked' : '');
         var lab = st === 'lock' && row.length > 1 ? '?' : W.nodeLabel(g, d);
         h += '<button class="' + cls + '" data-l="' + L + '" data-o="' + i + '"' + (st === 'cur' ? '' : ' tabindex="-1"') + '>' + (st === 'lock' && row.length > 1 ? Art.ui('lock') : Art.icon(W.iconOf(d))) + '<em>' + esc(lab) + '</em>' + (d.hard && st !== 'done' ? '<u>도전</u>' : (row.length > 1 && st === 'cur' && row.some(function (x) { return x.hard; }) ? '<u class="ez">쉬움</u>' : '')) + (picked ? starsHtml(P.stars[L] || 0) : '') + '</button>';
@@ -84,7 +100,7 @@
   };
   $('#mBack').onclick = function () { W.SFX.tap(); renderTitle(); show('title'); };
   $('#mCamp').onclick = function () { W.SFX.tap(); openCamp('map'); };
-  W.onQuit = function () { if (G.screen === 'battle') { show('map'); renderMap(); } };
+  W.onQuit = function () { addTime(W.prog(G.grade, G.unit).run); W.persist(); if (G.screen === 'battle') { show('map'); renderMap(); } };
 
   function M0(g, L) { return W.MAPS[g][L]; }
   function openSheet(L, opt) {
@@ -116,6 +132,7 @@
     var mon = monIdx(g, u, L, opt), bi = bossIdxOf(g, L);
     var dk = d.t === 'mid' ? 10 + bi : d.t === 'boss' ? 12 : d.t === 'battle' ? mon : null;
     if (dk != null) { var k = g + ':' + dk; if (!save.dex[k]) save.dex[k] = 1; }
+    G.t0 = G.playT;
     W.battle.start({ g: g, u: u, layer: L, opt: opt, def: d, mode: mode, run: run, mon: mon, bossIdx: bi, redo: redo, fresh: false, onEnd: function (res) { onNodeEnd(L, opt, d, res, dk); } });
   }
 
@@ -142,7 +159,7 @@
   function onNodeEnd(L, opt, d, res, dk) {
     var g = G.grade, u = G.unit, P = W.prog(g, u), run = P.run, M = W.MAPS[g], wd = W.WORLD[g];
     var maxH = W.maxHearts(g);
-    window.__log = logs;
+    window.__log = logs; addTime(run);
     if (!res.win) {
       run.redo[L] = (run.redo[L] || 0) + 1; run.hearts = maxH; run.gold += Math.floor(res.gold / 2);
       W.persist();
@@ -327,7 +344,7 @@
     if (u >= 1 && u <= 12) openMap(G.grade, u);
     else if (W.AUTO !== null) openMap(G.grade, 1);
     if (W.AUTO !== null && Q.has('endless')) { setTimeout(startEndless, 200); }
-    window.__wq = { W: W, G: G, nodeEnd: onNodeEnd, clear: unitClear, openSheet: openSheet };
+    window.__wq = { W: W, G: G, nodeEnd: onNodeEnd, clear: unitClear, openSheet: openSheet, shortOpen: shortOpen, goShort: goShort };
     loop();
   }
   boot();

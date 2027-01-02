@@ -129,13 +129,13 @@ window.Art = (function () {
       { id: 'bunny', n: '토끼 봉봉', d: '5연속 정답마다 하트 1개 회복', sp: { c: '#fff4f8', c2: '#c0709a', b: 'round', e: 2, m: 'smile', f: ['longears', 'belly'] } },
       { id: 'squirrel', n: '다람이', d: '판마다 한 번, 틀린 보기를 지워 줘요', sp: { c: '#d99a5a', c2: '#7a4a1e', b: 'blob', e: 2, m: 'smile', f: ['ears', 'tail', 'belly'] } },
       { id: 'owl', n: '부엉이 두리', d: '문제 시간이 조금 더 길어져요', sp: { c: '#a08ae0', c2: '#4a3a98', b: 'tall', e: 2, m: 'smile', f: ['ears', 'beak', 'belly'] } },
-      { id: 'dragon', n: '아기 용 불꽃', d: '연속기가 훨씬 세져요', sp: { c: '#ff8a7a', c2: '#a8362a', b: 'round', e: 2, m: 'grin', f: ['horn', 'wings', 'belly'] } }
+      { id: 'dragon', n: '아기 용 불꽃', d: '불꽃 기술이 훨씬 세져요', sp: { c: '#ff8a7a', c2: '#a8362a', b: 'round', e: 2, m: 'grin', f: ['horn', 'wings', 'belly'] } }
     ],
     6: [
       { id: 'robot', n: '로봇 비트', d: '5연속 정답마다 하트 1개 회복', sp: { c: '#c8d8f0', c2: '#3a5a98', b: 'box', e: 2, m: 'smile', f: ['antenna'] } },
       { id: 'alien', n: '외계 고양이 닉스', d: '판마다 한 번, 틀린 보기를 지워 줘요', sp: { c: '#c0a0ff', c2: '#5a3a9a', b: 'jelly', e: 3, m: 'smile', f: ['ears', 'antenna2'] } },
       { id: 'comet', n: '혜성 새 쏙', d: '문제 시간이 조금 더 길어져요', sp: { c: '#9aeaff', c2: '#2a7aa8', b: 'round', e: 1, m: 'smile', f: ['beak', 'wings'] } },
-      { id: 'moon', n: '달토끼 문', d: '연속기가 훨씬 세져요', sp: { c: '#fff8d8', c2: '#b09a3a', b: 'tall', e: 2, m: 'grin', f: ['longears', 'belly'] } }
+      { id: 'moon', n: '달토끼 문', d: '불꽃 기술이 훨씬 세져요', sp: { c: '#fff8d8', c2: '#b09a3a', b: 'tall', e: 2, m: 'grin', f: ['longears', 'belly'] } }
     ]
   };
 
