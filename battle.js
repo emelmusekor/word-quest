@@ -24,7 +24,7 @@
       mode: mode, g: g, u: u, def: def, run: o.run, onEnd: o.onEnd, layer: o.layer, redo: o.redo || 0, help: help, hard: hard,
       N: def.n || 8, qi: 0, kindI: 0, kinds: def.k || ['meanW'], bags: {}, retry: [], missed: {}, mixU: o.mixU || 0,
       combo: 0, bestCombo: 0, lost: 0, gold: 0, gems: 0, newMast: 0, right: 0, wrong: 0, served: 0, left: 0, success: 0,
-      q: null, state: 'idle', t: 0, tmax: 1, idle: 0, idleAcc: 0, golden: false, tw: 0, pos: 0, chips: [], m: null, thinkT: 0, over: false, hintUsed: false,
+      q: null, state: 'idle', t: 0, tmax: 1, rd: 0, el: 0, idle: 0, idleAcc: 0, quiet: 0, golden: false, tw: 0, pos: 0, chips: [], m: null, thinkT: 0, over: false, hintUsed: false,
       charge: 0, shield: 0, strike: false, sinceStrike: 0, phase: -1, phases: def.t === 'boss' ? 3 : def.t === 'mid' ? 2 : 1, wave: 0, healN: 0, mon: o.mon, bossIdx: o.bossIdx || 0, since: 0
     };
     var run = o.run;
@@ -174,6 +174,14 @@
     if (q.join !== '' && !/[.?!]$/.test(d) === false) d = d.replace(/[.?!]$/, '');
     q.tiles = sh(q.tiles.concat([d])); q.decoy = d;
   }
+  // 1초에 영어 다섯 글자를 읽는 학생이 문제와 보기를 끝까지 읽는 시간(60초까지)
+  function readT(q) {
+    var t = [(q.head || {}).big];
+    if (q.fmt === 'choice') q.opts.forEach(function (o) { t.push(o.t); });
+    else if (q.fmt === 'tiles') { if (q.join !== '') t.push(q.tiles.join(' ')); }
+    else q.pairs.forEach(function (p) { t.push(p[0], p[1]); });
+    return ENGR.extra(t, 5, 60);
+  }
   function timeFor(q) {
     var g = B.g, t;
     if (q.fmt === 'choice') t = g === 4 ? 11 : 10;
@@ -181,14 +189,14 @@
     else t = g === 4 ? 42 : 38;
     if (q.speed && q.fmt === 'choice') t = g === 4 ? 7 : 6.5;
     if (B.mode === 'riddle') t = 32;
-    if (B.mode === 'rest') t = 14;
-    if (B.mode === 'serve') t = g === 4 ? 9 : 8;
-    // 영어를 1초에 대여섯 글자 읽는 학생도 끝까지 읽고 고를 수 있게 글자 수만큼 더 줘요
-    if (q.fmt === 'choice') t += ENGR.extra([(q.head || {}).big].concat(q.opts.map(function (o) { return o.t; })), 6, 24);
-    if (abil() === 'time') t *= 1.25;
+    if (B.mode === 'rest') t = 14 + (q.fmt === 'tiles' ? q.sol.length : 0);
+    if (B.mode === 'serve') t = (g === 4 ? 9 : 8) + (q.fmt === 'tiles' ? q.sol.length * 1.2 : 0);
     if (B.hard) t *= .9;
-    if (B.help) t *= 1.3;
     if (B.def.t === 'boss' && B.phase >= 2) t *= .92;
+    // 읽는 시간은 따로 더 줘요. 빨리 맞혔는지는 이 시간을 빼고 재요
+    t += B.rd = readT(q);
+    if (abil() === 'time') t *= 1.25;
+    if (B.help) t *= 1.3;
     return t;
   }
 
@@ -271,7 +279,7 @@
   }
 
   // ------------------------------------------------------------ 입력
-  function touch() { if (B) { B.idle = 0; B.idleAcc = 0; } }
+  function touch() { if (B) { B.idle = 0; B.idleAcc = 0; B.quiet = 0; } }
   // 답한 뒤 영어를 온전히 보여 줘요(듣기·빈칸·철자·이상한 문장 — 읽고 소리와 이어지게)
   function revealAns() {
     var q = B.q, h = q.head || {}, full = h.full || (h.ear ? h.fb : ''); if (!full) return;
@@ -331,15 +339,21 @@
       else B.missed[k] = 1;
     });
   }
+  // 한 칸이 4분 가까이 걸릴 것 같으면 공격이 그만큼 세져요(긴 글을 천천히 읽는 학생도 끝까지 갈 수 있게)
+  function pushMul(dmg) {
+    if (B.mode === 'endless' || B.right < 2) return 1;
+    var n = B.right + B.wrong, hits = Math.max(1, (225 - B.el) / (B.el / n)) * B.right / n;
+    return Math.max(1, Math.min(B.el > 225 ? 99 : 4, B.hp / dmg / hits));
+  }
   function correct() {
     var q = B.q, g = B.g;
     markKeys(true); B.right++; B.combo++; if (B.combo > B.bestCombo) B.bestCombo = B.combo;
     B.since++;
     W.SFX.ok(B.combo - 1);
-    var tf = Math.max(0, Math.min(1, B.t / B.tmax));
+    var tf = Math.max(0, Math.min(1, B.t / (B.tmax - B.rd)));
     var mode = B.mode;
     if (mode === 'battle' || mode === 'mid' || mode === 'boss' || mode === 'bonus' || mode === 'endless') {
-      var dmg = 12 * W.atk(g) * (.8 + .6 * tf);
+      var dmg = 12 * W.atk(g) * (.8 + .6 * Math.min(.8, tf));
       var tag = '';
       if (q.fmt === 'match') dmg = 24;
       if (B.golden) { dmg *= 2; B.gold += 5; }
@@ -349,6 +363,8 @@
       var skill = false;
       if (B.charge < 4) { B.charge++; if (B.charge === 4) { W.later(.5, function () { if (B) { fl('기술 준비!', 'skill', 50, 19); W.SFX.heal(); } }); } skillUI(); }
       if (B.help) dmg *= 1.15;
+      var pm = pushMul(dmg); dmg *= pm;
+      if (pm > 1.2 && !B.pushed) { B.pushed = 1; tag = '힘이 모였어요!'; }
       dmg = Math.round(dmg);
       B.hp = Math.max(0, B.hp - dmg);
       var coinGain = mode === 'bonus' ? 2 + Math.min(B.combo, 6) : 1; B.gold += coinGain; if (mode === 'bonus') W.SFX.coin();
@@ -400,6 +416,8 @@
   function timeout() {
     if (B.state !== 'ask') return;
     B.state = 'fx';
+    // 읽다가 한 번 늦은 것은 손을 뗀 것으로 치지 않아요. 두 문제를 내리 그냥 보내면 그때부터 하트가 깎여요
+    if (++B.quiet < 2) { B.idle = 0; B.idleAcc = 0; }
     var q = B.q;
     if (q.fmt === 'match') { var left = q.pairs.length - B.m.done; wrong('time'); return; }
     wrong('time');
@@ -535,7 +553,7 @@
     else if (mode === 'serve') stars = B.served >= 6 ? 3 : B.served >= 4 ? 2 : 1;
     else if (mode === 'rest') stars = B.gems >= 4 ? 3 : B.gems >= 3 ? 2 : 1;
     else if (mode === 'riddle') stars = B.success >= 3 ? 3 : B.success >= 2 ? 2 : 1;
-    else if (mode === 'treasure') { var f = B.t / B.tmax; stars = f > .5 ? 3 : f > .2 ? 2 : 1; }
+    else if (mode === 'treasure') { var f = (B.t - B.rd) / (B.tmax - B.rd); stars = f > .5 ? 3 : f > .2 ? 2 : 1; }
     W.SFX.win();
     finish({ win: true, stars: stars });
   }
@@ -565,9 +583,9 @@
     G.playT += dt;
     var fighting = B.mode === 'battle' || B.mode === 'mid' || B.mode === 'boss' || B.mode === 'bonus' || B.mode === 'endless';
     if (fighting && (B.state === 'ask' || B.state === 'fx')) {
-      B.idle += dt;
-      // 손을 떼면: 10초 뒤부터 1.5초마다 하트가 깎여요
-      if (B.idle > (B.q && B.q.fmt === 'choice' ? Math.max(10, B.tmax) : 15)) { B.idleAcc += dt; if (B.idleAcc >= 1.5) { B.idleAcc = 0; enemyAttackIdle(); } }
+      B.idle += dt; B.el += dt;
+      // 손을 떼면: 읽는 시간이 지나고 10초쯤 뒤부터 1.5초마다 하트가 깎여요
+      if (B.idle > (B.q && B.q.fmt === 'choice' ? Math.max(10, B.tmax) : Math.max(15, 10 + B.rd))) { B.idleAcc += dt; if (B.idleAcc >= 1.5) { B.idleAcc = 0; enemyAttackIdle(); } }
     }
     if (B && B.state === 'ask') {
       B.t -= dt;
